@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <title>Kalecik Anadolu Lisesi — Karne Portalı</title>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   :root { --bg:#0b1522; --surface:#101f33; --surface2:#152a42; --border:#24405f; --text:#e8f1fb; --muted:#9db4cc; --primary:#2a7fd4; --primary2:#4aa3e8; --ok:#34d399; --bad:#fb7185; --warn:#fbbf24; }
   * { box-sizing: border-box; }
@@ -118,6 +118,14 @@
 
   .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:12px; }
   .tabbtn { background:var(--surface2); border:1px solid var(--border); color:var(--muted); font-weight:600; }
+  .examGrid { display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:10px; }
+  .examGrid.hidden { display:none !important; }
+  .examCard { text-align:left; display:flex; flex-direction:column; gap:3px; padding:12px 14px; border-radius:12px; background:var(--surface2); border:1.5px solid var(--border); color:var(--text); font-weight:600; }
+  .examCard b { font-size:14px; color:#cfe6fb; line-height:1.3; }
+  .examCard small { color:var(--muted); font-size:11.5px; font-weight:600; }
+  .examCard .xs { margin-top:4px; font-size:12px; color:var(--primary2); font-weight:700; }
+  .examCard.active { background:linear-gradient(135deg,#1c4f86,#2a7fd4); border-color:#7fc0f2; }
+  .examCard.active b, .examCard.active small, .examCard.active .xs { color:#fff; }
   .tabbtn.active { background:linear-gradient(135deg,var(--primary),var(--primary2)); color:#fff; border-color:transparent; }
 
   /* Karne kâğıdı (açık renkli — SubhanAllah arka plan filigranlı) */
@@ -145,6 +153,7 @@
     position: relative;
     z-index: 1;
   }
+  #karneArea.pdfMode::before, #karneArea.pdfMode .ansKeySection::before { display:none; }
   #karneArea h2 { color:#0f172a; margin:0; font-size:21px; }
   #karneArea .meta { color:#475569; font-size:13px; margin:4px 0 0; }
   .karneHeadBanner {
@@ -220,7 +229,7 @@
           <h2 style="margin:0;font-size:19px;color:#fff;">Karne &amp; Sonuç Girişi</h2>
           <p class="sub" style="margin:6px 0 0;color:#d6e6f7;">Öğrenci veya öğretmen şifrenizi girin ya da size özel bağlantıyı kullanın.</p>
         </div>
-        <form id="loginForm" autocomplete="off">
+        <form id="loginForm" autocomplete="off" onsubmit="return false;">
           <label for="stuPw" style="color:#e2effc;">Şifreniz</label>
           <input id="stuPw" type="password" autocomplete="off" autocapitalize="characters" placeholder="ör. K7M3P-9QXHW" required>
           <div class="row" style="margin-top:14px;"><button id="loginBtn" type="submit" style="width:100%;">Giriş Yap ve Görüntüle</button></div>
@@ -235,7 +244,7 @@
         <div class="row" style="justify-content:space-between;">
           <div style="min-width:220px;flex:1;">
             <label for="examSel" style="margin-top:0;">Sınav Seçimi <span id="examCountBadge" class="tag t-ok" style="margin-left:6px;"></span></label>
-            <select id="examSel"></select>
+            <select id="examSel" class="hidden"></select>
           </div>
           <div class="row">
             <button id="backAdminBtn" class="sec hidden" type="button">← Yönetici Paneline Dön</button>
@@ -244,7 +253,7 @@
           </div>
         </div>
         <!-- Birden fazla sınav varsa doğrudan tıklanabilir hızlı geçiş butonları -->
-        <div id="examQuickTabs" class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);"></div>
+        <div id="examQuickTabs" class="examGrid" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);"></div>
       </div>
       <div id="karneArea"></div>
     </div>
@@ -254,8 +263,9 @@
       <div class="card login" style="max-width:480px;">
         <h2>Öğretmen Sınav Seçimi</h2>
         <p class="sub">Görüntülemek istediğiniz sınavı seçtiğinizde genel analiz sayfası doğrudan tam ekran olarak açılır.</p>
-        <label for="teacherExamSel">Yayınlanan Sınavlar</label>
-        <select id="teacherExamSel"></select>
+        <label>Yayınlanan Sınavlar <span id="teacherExamCount" class="tag t-ok" style="margin-left:6px;"></span></label>
+        <div id="teacherExamList" style="display:grid;gap:8px;margin-bottom:10px;"></div>
+        <select id="teacherExamSel" class="hidden"></select>
         <div id="teacherLoadMsg" class="sub" style="margin-top:8px;"></div>
         <div class="row" style="margin-top:14px;">
           <button id="backAdminFromTeacherBtn" class="sec hidden" type="button">← Yönetici Paneline Dön</button>
@@ -270,7 +280,7 @@
     <div class="card login" id="adminLogin">
       <h2>Yönetici Girişi</h2>
       <p class="sub">Yetkili öğretmen e-posta ve şifresi ile oturum açın.</p>
-      <form id="adminForm">
+      <form id="adminForm" onsubmit="return false;">
         <label for="admMail">E-posta</label>
         <input id="admMail" type="email" required autocomplete="username">
         <label for="admPw">Şifre</label>
@@ -648,13 +658,15 @@ $('adminTabs').addEventListener('click', (e) => {
   const btn = e.target.closest('.tabbtn');
   if (!btn) return;
   const target = btn.getAttribute('data-tab');
-  document.querySelectorAll('.tabbtn').forEach(b => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('#adminTabs .tabbtn').forEach(b => b.classList.toggle('active', b === btn));
   document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('hidden', p.id !== target));
 });
 
 /* ============ ORTAK GİRİŞ MOTORU (ÖĞRENCİ + ÖĞRETMEN) ============ */
 let myExams = [], me = null, idleTimer = null, failCount = 0, lockUntil = 0, isAdminPreview = false;
-let teacherSessionKey = null, teacherExamMetas = [], teacherRawMap = {}, teacherHtmlCache = {};
+try { failCount = Number(sessionStorage.getItem('kfc') || 0); lockUntil = Number(sessionStorage.getItem('klu') || 0); } catch (e) {}
+function saveLock() { try { sessionStorage.setItem('kfc', String(failCount)); sessionStorage.setItem('klu', String(lockUntil)); } catch (e) {} }
+let teacherId = null, teacherSessionKey = null, teacherExamMetas = [], teacherRawMap = {}, teacherHtmlCache = {};
 
 function resetIdle() {
   clearTimeout(idleTimer);
@@ -671,7 +683,10 @@ async function openPortalByPassword(pw, adminPreviewMode = false) {
   const { id, key } = await derive(clean);
 
 // 1. Öğrenci kaydını kontrol et
-  const stuSnap = await db.ref('students/' + id).once('value');
+  const stuP = db.ref('students/' + id).once('value');
+  const tchKeysP = fetch(`${firebaseConfig.databaseURL}/teachers/${id}/exams.json?shallow=true`)
+    .then(r => r.ok ? r.json() : null).catch(() => null);
+  const stuSnap = await stuP;
   if (stuSnap.exists()) {
     const val = stuSnap.val();
     me = await decJson(key, val.p);
@@ -681,13 +696,11 @@ async function openPortalByPassword(pw, adminPreviewMode = false) {
     }
     exams.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (!exams.length) { me = null; throw new Error('empty'); }
-    myExams = exams; failCount = 0; isAdminPreview = adminPreviewMode;
+    myExams = exams; failCount = 0; saveLock(); isAdminPreview = adminPreviewMode;
     $('examCountBadge').textContent = `${exams.length} Sınav`;
     $('examSel').innerHTML = exams.map((x, i) => `<option value="${i}">${esc(x.title)} (${esc(x.date)})</option>`).join('');
-    $('examQuickTabs').innerHTML = exams.length > 1
-      ? exams.map((x, i) => `<button type="button" class="tabbtn ${i === 0 ? 'active' : ''}" data-exidx="${i}">📄 ${esc(x.title)} <small style="opacity:.8;">(${esc(x.date)})</small></button>`).join('')
-      : '';
-    $('examQuickTabs').classList.toggle('hidden', exams.length <= 1);
+    $('examQuickTabs').innerHTML = `<div style="grid-column:1/-1;font-size:13px;color:var(--muted);font-weight:700;">📚 Sınavlarım — görüntülemek istediğin sınava dokun</div>` + exams.map((x, i) => `<button type="button" class="examCard ${i === 0 ? 'active' : ''}" data-exidx="${i}"><b>📄 ${esc(x.title)}</b><small>${esc(x.date)}</small><span class="xs">Net: ${fmt(x.me.net)} • Sıra: ${esc(x.me.rank)} / ${esc(x.n)}</span></button>`).join('');
+    $('examQuickTabs').classList.toggle('hidden', exams.length < 1);
     $('backAdminBtn').classList.toggle('hidden', !adminPreviewMode);
     setMode(false, true);
     $('loginBox').classList.add('hidden');
@@ -700,46 +713,32 @@ async function openPortalByPassword(pw, adminPreviewMode = false) {
   }
 
   // 2. Öğretmen genel rapor kaydını kontrol et -> Sınav seçim ekranını açar
-  const tchSnap = await db.ref('teachers/' + id).once('value');
-  if (tchSnap.exists()) {
-    const val = tchSnap.val();
-    const examsNode = val.exams || {};
+  const tKeys = await tchKeysP;
+  if (tKeys && typeof tKeys === 'object') {
+    const keys = Object.keys(tKeys);
     const metas = [];
-    for (const k of Object.keys(examsNode)) {
+    await Promise.all(keys.map(async (k) => {
       try {
-        const m = await decJson(key, examsNode[k].meta);
+        const sn = await db.ref(`teachers/${id}/exams/${k}/meta`).once('value');
+        const m = await decJson(key, sn.val());
         metas.push({ examId: k, ...m });
       } catch (x) {}
-    }
+    }));
     metas.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (!metas.length) throw new Error('empty');
 
     teacherSessionKey = key;
     teacherExamMetas = metas;
-    teacherRawMap = examsNode;
+    teacherRawMap = {}; teacherId = id;
     teacherHtmlCache = {};
-    failCount = 0;
+    failCount = 0; saveLock();
     isAdminPreview = adminPreviewMode;
 
     $('teacherExamSel').innerHTML =
       '<option value="" selected disabled>Açmak istediğiniz sınavı seçin...</option>' +
       metas.map((m, i) => `<option value="${i}">${esc(m.title)} (${esc(m.date)})</option>`).join('');
-    $('teacherLoadMsg').textContent = '';
-    $('backAdminFromTeacherBtn').classList.toggle('hidden', !adminPreviewMode);
-    setMode(false, true);
-    $('loginBox').classList.add('hidden');
-    $('dash').classList.add('hidden');
-    $('teacherDash').classList.remove('hidden');
-    $('stuPw').value = '';
-    resetIdle();
-    return 'teacher';
-  }
-
-  throw new Error('bad');
-}
-    $('teacherExamSel').innerHTML =
-      '<option value="" selected disabled>Açmak istediğiniz sınavı seçin...</option>' +
-      metas.map((m, i) => `<option value="${i}">${esc(m.title)} (${esc(m.date)})</option>`).join('');
+    $('teacherExamCount').textContent = `${metas.length} Sınav`;
+    $('teacherExamList').innerHTML = metas.map((m, i) => `<button type="button" class="sec" data-texam="${i}" style="text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center;">📊 <span style="flex:1;">${esc(m.title)}</span><small style="opacity:.8;">${esc(m.date)}</small></button>`).join('');
     $('teacherLoadMsg').textContent = '';
     $('backAdminFromTeacherBtn').classList.toggle('hidden', !adminPreviewMode);
     setMode(false, true);
@@ -764,7 +763,7 @@ $('loginForm').addEventListener('submit', async (e) => {
     await openPortalByPassword($('stuPw').value, false);
     clearSensitiveHash();
   } catch (x) {
-    failCount++; if (failCount >= 3) lockUntil = Date.now() + Math.min(60000, 2000 * Math.pow(2, failCount - 3));
+    failCount++; if (failCount >= 3) lockUntil = Date.now() + Math.min(300000, 2000 * Math.pow(2, failCount - 3)); saveLock();
     err.textContent = x.message === 'empty' ? 'Henüz yayınlanmış bir sınav bulunmuyor.' : 'Şifre hatalı.';
     err.classList.remove('hidden');
   } finally { btn.disabled = false; btn.textContent = 'Giriş Yap ve Görüntüle'; }
@@ -782,8 +781,8 @@ async function goToTeacherExam() {
   try {
     const id = meta.examId;
     if (!teacherHtmlCache[id]) {
-      const encBlob = teacherRawMap[id]?.html;
-      if (!encBlob) return;
+      const encBlob = (await db.ref(`teachers/${teacherId}/exams/${id}/html`).once('value')).val();
+      if (!encBlob) { msg.textContent = 'Sınav verisi bulunamadı.'; return; }
       teacherHtmlCache[id] = await decJson(teacherSessionKey, encBlob);
     }
     const blobUrl = URL.createObjectURL(new Blob([teacherHtmlCache[id]], { type: 'text/html;charset=utf-8' }));
@@ -794,11 +793,16 @@ async function goToTeacherExam() {
 }
 
 $('teacherExamSel').addEventListener('change', goToTeacherExam);
+$('teacherExamList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-texam]'); if (!b) return;
+  $('teacherExamSel').value = b.getAttribute('data-texam');
+  goToTeacherExam();
+});
 
 function logoutTeacher() {
   teacherSessionKey = null;
   teacherExamMetas = [];
-  teacherRawMap = {};
+  teacherRawMap = {}; teacherId = null;
   teacherHtmlCache = {};
   isAdminPreview = false;
   clearTimeout(idleTimer);
@@ -844,6 +848,7 @@ $('examQuickTabs').addEventListener('click', (e) => {
   if (!btn) return;
   $('examSel').value = btn.getAttribute('data-exidx');
   renderKarne();
+  $('karneArea').scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
 
 function renderKarne() {
@@ -906,17 +911,64 @@ function renderKarne() {
     ${POEM}`;
 }
 
-$('pdfBtn').addEventListener('click', () => {
+const WM_URL = 'https://raw.githubusercontent.com/yusufismailkizilkaya/ses786/refs/heads/main/SubhanAllah.jpg';
+let _wmCache = null;
+async function loadWatermark() {
+  if (_wmCache) return _wmCache;
+  const r = await fetch(WM_URL, { mode: 'cors' });
+  if (!r.ok) throw new Error('wm');
+  const blob = await r.blob();
+  const dataUrl = await new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(fr.result); fr.onerror = rej; fr.readAsDataURL(blob); });
+  const dims = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res({ w: im.naturalWidth, h: im.naturalHeight }); im.onerror = rej; im.src = dataUrl; });
+  _wmCache = { dataUrl, ...dims };
+  return _wmCache;
+}
+function stampWatermark(pdf, wm) {
+  const pw = pdf.internal.pageSize.getWidth(), ph = pdf.internal.pageSize.getHeight();
+  const k = Math.min((pw * 0.86) / wm.w, (ph * 0.72) / wm.h);
+  const w = wm.w * k, h = wm.h * k, x = (pw - w) / 2, y = (ph - h) / 2;
+  const n = pdf.internal.getNumberOfPages();
+  for (let i = 1; i <= n; i++) {
+    pdf.setPage(i);
+    try { pdf.saveGraphicsState(); pdf.setGState(new pdf.GState({ opacity: 0.08 })); } catch (e) {}
+    pdf.addImage(wm.dataUrl, 'JPEG', x, y, w, h, 'subhanallah-wm');
+    try { pdf.restoreGraphicsState(); } catch (e) {}
+  }
+}
+
+function loadHtml2pdf() {
+  if (typeof html2pdf !== 'undefined') return Promise.resolve();
+  return new Promise((res, rej) => {
+    const sc = document.createElement('script');
+    sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js';
+    sc.onload = res; sc.onerror = () => rej(new Error('PDF aracı yüklenemedi'));
+    document.head.appendChild(sc);
+  });
+}
+$('pdfBtn').addEventListener('click', async () => {
   const x = myExams[$('examSel').value];
-  if (!x || typeof html2pdf === 'undefined') { alert('PDF aracı yüklenemedi; sayfayı yenileyin.'); return; }
-  html2pdf().set({
-    margin: 8,
-    filename: `Karne_${me.no}_${x.title.replace(/\s+/g, '_')}.pdf`,
-    image: { type: 'jpeg', quality: 0.95 },
-    html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.q', '.poem', '.k'] }
-  }).from($('karneArea')).save();
+  if (!x) return;
+  try { await loadHtml2pdf(); } catch (e) { alert('PDF aracı yüklenemedi; internet bağlantısını kontrol edip tekrar deneyin.'); return; }
+  const btn = $('pdfBtn'), oldTxt = btn.textContent, area = $('karneArea');
+  btn.disabled = true; btn.textContent = 'Hazırlanıyor…';
+  area.classList.add('pdfMode');
+  try {
+    let wm = null;
+    try { wm = await loadWatermark(); } catch (e) { console.warn('Filigran yüklenemedi', e); }
+    await html2pdf().set({
+      margin: 8,
+      filename: `Karne_${me.no}_${x.title.replace(/\s+/g, '_')}.pdf`,
+      image: { type: 'jpeg', quality: 0.95 },
+      html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true },
+      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+      pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.q', '.poem', '.k'] }
+    }).from(area).toPdf().get('pdf').then(pdf => { if (wm) stampWatermark(pdf, wm); }).save();
+  } catch (e) {
+    alert('PDF oluşturulamadı: ' + (e && e.message ? e.message : e));
+  } finally {
+    area.classList.remove('pdfMode');
+    btn.disabled = false; btn.textContent = oldTxt;
+  }
 });
 
 /* ============ YÖNETİCİ PANELİ ============ */
@@ -1321,6 +1373,8 @@ $('examFile').addEventListener('change', async (ev) => {
     if (!data) throw new Error('Bu dosyada gömülü sınav verisi bulunamadı. Analiz programından "Bu Sınava Özel HTML İndir" ile alınmış bir dosya seçin.');
     if (!data.portal) throw new Error('Bu dosya eski sürümden alınmış (portal paketi yok). Güncel analiz programında verileri yükleyip "Bu Sınava Özel HTML İndir" ile yeniden indirin.');
     pkg = data.portal;
+    await loadAdminData();
+    if (!Object.keys(adminIdx).length && Object.keys(adminExams).length) throw new Error('Önceki sınavların şifre kayıtları okunamadı. Sayfayı yenileyip yönetici girişini tekrar yapın; aksi halde öğrencilere yeni şifre üretilir ve eski sınavları görünmez.');
     const seen = new Set(), dup = [];
     pkg.students.forEach(s => { if (seen.has(s.no)) dup.push(s.no); seen.add(s.no); });
     if (dup.length) throw new Error('Aynı okul numarası birden fazla öğrencide var: ' + dup.slice(0, 5).join(', ') + '. Numaralar benzersiz olmalı.');
@@ -1463,7 +1517,10 @@ $('publishBtn').addEventListener('click', async () => {
   if (new Set(all).size !== all.length || all.some(x => x.length < 8)) {
     msg.innerHTML = '<div class="err">Şifreler benzersiz olmalı ve en az 8 karakter içermeli.</div>'; return;
   }
-  if (!confirm(`${rows.length} öğrenci için "${title}" sınavı şifrelenip yayınlanacak. Onaylıyor musunuz?`)) return;
+  const newCnt = rows.filter(r => !r.existing).length;
+  const warn = (newCnt > 0 && Object.keys(adminIdx).length > 0)
+    ? `\n\n⚠ ${newCnt} öğrenci daha önce kayıtlı değil (okul numarası eşleşmedi) ve yeni şifre alacak. Bu öğrencilerin eski sınavları yeni şifrede görünmez. Okul numaralarının önceki sınavla aynı olduğundan emin olun.` : '';
+  if (!confirm(`${rows.length} öğrenci için "${title}" sınavı şifrelenip yayınlanacak. Onaylıyor musunuz?${warn}`)) return;
   btn.disabled = true;
   const examId = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const date = new Date().toLocaleDateString('tr-TR');
