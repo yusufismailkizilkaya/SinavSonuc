@@ -1087,13 +1087,17 @@ $('saveTeacherPwBtn').addEventListener('click', async () => {
             if (obj.html) upd[`teachers/${newDerived.id}/exams/${eid}/html`] = await encJson(newDerived.key, await decJson(oldDerived.key, obj.html));
           } catch (x) {}
         }
-      }
-      upd[`teachers/${oldDerived.id}`] = null;
+if (oldDerived && oldDerived.id && oldDerived.id !== newDerived.id) {
+      upd[`teachers/${oldDerived.id}`] = {
+        pw: clean,
+        id: oldDerived.id,
+        updatedAt: Date.now()
+      };
     }
     upd['admin/teacherCfg'] = { pw: clean, id: newDerived.id, updatedAt: Date.now() };
     await db.ref().update(upd);
     await loadAdminData();
-    msg.innerHTML = `<div class="okbox">✔ Öğretmen şifresi kaydedildi: <b>${esc(showPw(clean))}</b> • Bundan sonra yayınlanan tüm sınavların genel HTML'i bu şifreyle açılacaktır.</div>`;
+    msg.innerHTML = `<div class="okbox">✔ Öğretmen şifresi kaydedildi: <b>${esc(showPw(clean))}</b> • Bundan sonra tüm sınavlara bu şifreyle erişebilirsiniz.</div>`;
   } catch (x) {
     msg.innerHTML = `<div class="err">Kaydedilemedi: ${esc(x.message)}</div>`;
   }
