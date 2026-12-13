@@ -512,7 +512,6 @@
 <script>
 /* ============ Temel Seçici ============ */
 const $ = (id) => document.getElementById(id);
-
 /* ============ ARKA PLAN MÜZİĞİ ============
    Sonuç ekranı (karne / öğretmen listesi) açıldıktan 13 sn sonra başlar.
    Tarayıcı engellerse ilk tıklamadan 13 sn sonra başlar. */
@@ -541,7 +540,7 @@ function musicUnlock() { // iOS/Safari için ilk dokunuşta sessizce hazırla
   try {
     a.muted = true;
     const p = a.play();
-    if (p && p.then) {
+    if (p && typeof p.then === 'function') {
       p.then(() => {
         if (!music.started) { a.pause(); a.currentTime = 0; }
         a.muted = false;
@@ -555,7 +554,7 @@ function musicTryPlay() {
   const a = musicEnsure();
   a.muted = false;
   const p = a.play();
-  if (p && p.then) {
+  if (p && typeof p.then === 'function') {
     p.then(() => { music.started = true; }).catch(() => musicArmRetry());
   } else {
     music.started = true;
@@ -573,7 +572,9 @@ function musicArmRetry() { // Otomatik başlatma engellendi -> ilk tıklamadan 1
   music.retryArmed = true;
   window.addEventListener('click', () => {
     music.retryArmed = false;
-    musicSchedule();
+    if (!music.started) {
+      musicSchedule(MUSIC_DELAY);
+    }
   }, { once: true, capture: true });
 }
 
@@ -583,9 +584,22 @@ function musicOnResultOpen() { musicSchedule(); }
   window.addEventListener(ev, musicUnlock, { once: true, passive: true, capture: true });
 });
 
-$('showPwChk').addEventListener('change', (e) => {
-  $('stuPw').type = e.target.checked ? 'text' : 'password';
-});
+function bindPasswordToggle() {
+  const chk = document.getElementById('showPwChk');
+  const inp = document.getElementById('stuPw');
+  if (chk && inp && !chk.dataset.pwBound) {
+    chk.dataset.pwBound = '1';
+    chk.addEventListener('change', (e) => {
+      inp.type = e.target.checked ? 'text' : 'password';
+    });
+  }
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bindPasswordToggle);
+} else {
+  bindPasswordToggle();
+}
 /* ============ Firebase Yapılandırması ============ */
 const firebaseConfig = {
   apiKey: "AIzaSyClZ7PRns1xh0JCx3nzGNwth-krLqEEJ40",
