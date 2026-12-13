@@ -206,6 +206,8 @@
   .pwcell { font-family:ui-monospace,Consolas,monospace; color:var(--warn); font-weight:700; letter-spacing:.04em; }
   pre { background:#0b1a2c; border:1px solid var(--border); border-radius:10px; padding:12px; overflow:auto; font-size:12px; color:#cfe6fb; }
   #printCards { display:none; }
+  #musicBtn { position:fixed; right:14px; bottom:14px; z-index:60; width:46px; height:46px; min-height:0; padding:0; border-radius:50%; font-size:20px; line-height:1; background:var(--surface2); border:1px solid var(--border); color:var(--text); box-shadow:0 6px 18px rgba(0,0,0,.4); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  #musicBtn.off { opacity:.65; }
   @media print {
     body > *:not(#printCards) { display:none !important; }
     #printCards { display:grid !important; grid-template-columns:1fr 1fr; gap:8mm; }
@@ -220,6 +222,7 @@
   <h1>Kalecik Anadolu Lisesi<small>Sınav Karne ve Analiz Portalı</small></h1>
   <img class="bism" id="bism" alt="" src="https://raw.githubusercontent.com/yusufismailkizilkaya/ses786/refs/heads/main/startwithbismillah.jpg">
 </div></header>
+<button id="musicBtn" type="button" title="Müziği aç / kapat" aria-label="Müziği aç / kapat">🔊</button>
 
 <main id="mainContainer">
   <!-- ÖĞRENCİ & ÖĞRETMEN ORTAK GİRİŞ VE SONUÇ GÖRÜNÜMÜ -->
@@ -234,6 +237,7 @@
         <form id="loginForm" autocomplete="off" onsubmit="return false;">
           <label for="stuPw" style="color:#e2effc;">Şifreniz</label>
           <input id="stuPw" type="password" autocomplete="off" autocapitalize="characters" placeholder="ör. K7M3P-9QXHW" required>
+          <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:12.5px;color:#d6e6f7;cursor:pointer;"><input type="checkbox" id="showPwChk" style="width:auto;margin:0;"> Şifreyi göster</label>
           <div class="row" style="margin-top:14px;"><button id="loginBtn" type="submit" style="width:100%;">Giriş Yap ve Görüntüle</button></div>
           <div id="loginErr" class="err hidden"></div>
         </form>
@@ -447,6 +451,9 @@
               <tbody id="examList"><tr><td colspan="4" class="sub">Yükleniyor…</td></tr></tbody>
             </table>
           </div>
+          <div class="row" style="margin-top:12px;"><button class="sec sm" id="repairTeacherBtn" type="button" title="Bozulmuş öğretmen sınav kayıtlarını denetler ve onarır">🔧 Öğretmen Kayıtlarını Onar</button></div>
+          <div id="examActionMsg" style="margin-top:10px;"></div>
+          <input id="teacherHtmlFile" type="file" accept=".html,.htm,text/html" class="hidden">
         </div>
       </div>
 
@@ -507,6 +514,70 @@
 <script>
 /* ============ Temel Seçici ============ */
 const $ = (id) => document.getElementById(id);
+
+/* ============ ARKA PLAN MÜZİĞİ ============
+   Sonuç ekranı (karne / öğretmen listesi) açıldıktan 13 sn sonra başlar.
+   Tarayıcı engellerse (otomatik bağlantıyla açılış vb.) ilk tıklamadan 13 sn sonra başlar. */
+const MUSIC_URL = 'https://raw.githubusercontent.com/yusufismailkizilkaya/ses786/refs/heads/main/ordununyapraksayar.mp3';
+const MUSIC_DELAY = 13000;
+const music = { a: null, timer: null, started: false, muted: false, retryArmed: false, unlocked: false };
+try { music.muted = localStorage.getItem('kmusic') === 'off'; } catch (e) {}
+function musicEnsure() {
+  if (music.a) return music.a;
+  const a = new Audio();
+  a.src = MUSIC_URL; a.loop = true; a.volume = 0.45; a.preload = 'auto';
+  a.setAttribute('playsinline', '');
+  music.a = a;
+  return a;
+}
+function musicIcon() {
+  const b = $('musicBtn'); if (!b) return;
+  const on = music.started && !music.a.paused && !music.muted;
+  b.textContent = music.muted ? '🔇' : '🔊';
+  b.classList.toggle('off', music.muted || !on);
+}
+function musicUnlock() {   // iOS/Safari için ilk dokunuşta sessizce hazırla
+  if (music.unlocked) return; music.unlocked = true;
+  const a = musicEnsure();
+  try {
+    a.muted = true;
+    const p = a.play();
+    if (p && p.then) p.then(() => { if (!music.started) { a.pause(); a.currentTime = 0; } a.muted = false; }).catch(() => { a.muted = false; });
+  } catch (e) { a.muted = false; }
+}
+function musicTryPlay() {
+  if (music.started || music.muted) return;
+  const a = musicEnsure(); a.muted = false;
+  const p = a.play();
+  if (p && p.then) p.then(() => { music.started = true; musicIcon(); }).catch(() => musicArmRetry());
+  else { music.started = true; musicIcon(); }
+}
+function musicSchedule(ms) {
+  if (music.started || music.muted) return;
+  clearTimeout(music.timer);
+  music.timer = setTimeout(musicTryPlay, ms == null ? MUSIC_DELAY : ms);
+}
+function musicArmRetry() {   // otomatik başlatma engellendi → ilk tıklamadan 13 sn sonra dene
+  if (music.retryArmed) return; music.retryArmed = true;
+  window.addEventListener('click', () => { music.retryArmed = false; musicSchedule(); }, { once: true, capture: true });
+}
+function musicOnResultOpen() { musicSchedule(); }
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev => window.addEventListener(ev, musicUnlock, { once: true, passive: true, capture: true }));
+$('musicBtn').addEventListener('click', () => {
+  if (music.muted) {
+    music.muted = false; try { localStorage.setItem('kmusic', 'on'); } catch (e) {}
+    const a = musicEnsure(); a.muted = false;
+    const p = a.play(); if (p && p.then) p.then(() => { music.started = true; musicIcon(); }).catch(() => {});
+  } else {
+    music.muted = true; try { localStorage.setItem('kmusic', 'off'); } catch (e) {}
+    clearTimeout(music.timer);
+    if (music.a) music.a.pause();
+    music.started = false;
+  }
+  musicIcon();
+});
+musicIcon();
+$('showPwChk').addEventListener('change', (e) => { $('stuPw').type = e.target.checked ? 'text' : 'password'; });
 
 /* ============ Firebase Yapılandırması ============ */
 const firebaseConfig = {
@@ -621,6 +692,13 @@ async function encJson(key, obj) {
 async function decJson(key, blob) {
   const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(blob.iv) }, key, unb64(blob.ct));
   return JSON.parse(dec.decode(pt));
+}
+const isBlob = (v) => !!v && typeof v === 'object' && typeof v.iv === 'string' && typeof v.ct === 'string';
+/* Çift şifrelenmiş (eski hatadan kalan) kayıtları da çözer */
+async function decDeep(key, blob) {
+  let v = await decJson(key, blob);
+  for (let i = 0; i < 4 && isBlob(v); i++) v = await decJson(key, v);
+  return v;
 }
 
 /* ============ Sekme / Mod Yönetimi ============ */
@@ -748,6 +826,7 @@ async function openPortalByPassword(pw, adminPreviewMode = false) {
     $('stuPw').value = '';
     renderKarne();
     resetIdle();
+    musicOnResultOpen();
     return 'student';
   }
 
@@ -757,11 +836,13 @@ async function openPortalByPassword(pw, adminPreviewMode = false) {
     const keys = Object.keys(tKeys);
     const metas = [];
     await Promise.all(keys.map(async (k) => {
+      let m = null;
       try {
         const sn = await db.ref(`teachers/${id}/exams/${k}/meta`).once('value');
-        const m = await decJson(key, sn.val());
-        metas.push({ examId: k, ...m });
-      } catch (x) {}
+        if (sn.exists()) m = await decDeep(key, sn.val());
+      } catch (x) { console.warn('Öğretmen sınav bilgisi çözülemedi:', k, x); }
+      if (!m || typeof m !== 'object') m = {};
+      metas.push({ ts: 0, date: '', ...m, title: m.title || ('Sınav ' + k), examId: k });
     }));
     metas.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (!metas.length) throw new Error('empty');
@@ -786,6 +867,7 @@ async function openPortalByPassword(pw, adminPreviewMode = false) {
     $('teacherDash').classList.remove('hidden');
     $('stuPw').value = '';
     resetIdle();
+    musicOnResultOpen();
     return 'teacher';
   }
 
@@ -822,7 +904,9 @@ async function goToTeacherExam() {
     if (!teacherHtmlCache[id]) {
       const encBlob = (await db.ref(`teachers/${teacherId}/exams/${id}/html`).once('value')).val();
       if (!encBlob) { msg.textContent = 'Sınav verisi bulunamadı.'; return; }
-      teacherHtmlCache[id] = await decJson(teacherSessionKey, encBlob);
+      const html = await decDeep(teacherSessionKey, encBlob);
+      if (typeof html !== 'string') throw new Error('Bu sınavın HTML verisi bozuk. Yönetici panelinden "Öğretmen HTML" ile yeniden yükleyin.');
+      teacherHtmlCache[id] = html;
     }
     const blobUrl = URL.createObjectURL(new Blob([teacherHtmlCache[id]], { type: 'text/html;charset=utf-8' }));
     window.location.href = blobUrl;
@@ -923,6 +1007,17 @@ function renderKarne() {
   const mid = Math.ceil(present.length / 2);
   const qTable = (arr) => `<table class="cmp"><thead><tr><th>Soru</th><th>Ders</th><th>Cevap</th><th>Anah.</th><th>Durum</th></tr></thead><tbody>${arr.map(q => { const t = stText(q); return `<tr><td><b>${esc(q.label)}</b></td><td>${esc(q.sub)}</td><td>${esc(q.ans || '—')}</td><td>${esc(q.key || '-')}</td><td><span class="tag ${t[1]}">${t[0]}</span></td></tr>`; }).join('')}</tbody></table>`;
 
+  let trendHtml = '';
+  if (myExams.length > 1) {
+    const chron = [...myExams].sort((a, b) => (a.ts || 0) - (b.ts || 0));
+    trendHtml = `<div class="bbox"><h3 style="margin-top:0;">Sınavlar Arası Gelişimim</h3>${chron.map((e, i) => {
+      const a = e.me.act || e.subjects.reduce((t, u) => t + u.active, 0) || 1;
+      const w = Math.max(0, Math.min(100, (e.me.net / a) * 100));
+      const prev = i ? chron[i - 1].me.net : null;
+      const dl = prev === null ? '' : ` (${e.me.net - prev >= 0 ? '+' : ''}${fmt(e.me.net - prev)})`;
+      return `<div class="brow"><div class="bn">${e === x ? '▶ ' : ''}${esc(e.title)}</div><div><div class="b1"><i style="width:${w.toFixed(1)}%"></i></div></div><div class="bv"><b>${fmt(e.me.net)}</b>${dl} • Sıra ${esc(e.me.rank)}/${esc(e.n)}</div></div>`;
+    }).join('')}</div>`;
+  }
   $('karneArea').innerHTML = `
     <div class="karneHeadBanner">
       <div>
@@ -947,6 +1042,7 @@ function renderKarne() {
       <h3 style="margin-top:0;">Soru Bazlı Detaylı Kontrol Listesi (Cevap Anahtarı)</h3>
       <div class="twocol"><div class="scroll">${qTable(present.slice(0, mid))}</div><div class="scroll">${qTable(present.slice(mid))}</div></div>
     </div>
+    ${trendHtml}
     ${POEM}`;
 }
 
@@ -1011,6 +1107,7 @@ $('pdfBtn').addEventListener('click', async () => {
 });
 
 /* ============ YÖNETİCİ PANELİ ============ */
+let teacherExamKeys = null, pendingTeacherExamId = null;
 let pkg = null, rawExamHtml = '', rows = [], adminIdx = {}, adminExams = {}, teacherCfg = null, adminUser = null;
 $('rulesPre').textContent = JSON.stringify(RULES, null, 2);
 $('copyRules').addEventListener('click', async () => {
@@ -1063,6 +1160,14 @@ async function loadAdminData() {
     adminIdx = i.val() || {};
     adminExams = e.val() || {};
     teacherCfg = t.val() || null;
+    teacherExamKeys = null;
+    if (teacherCfg?.id) {
+      try {
+        const r = await fetch(`${firebaseConfig.databaseURL}/teachers/${teacherCfg.id}/exams.json?shallow=true`);
+        const j = r.ok ? await r.json() : null;
+        teacherExamKeys = new Set(j && typeof j === 'object' ? Object.keys(j) : []);
+      } catch (e) { teacherExamKeys = null; }
+    }
     updateDashboardStats();
     renderTeacherCfgUI();
     renderTeacherPwManagerUI(false); // Allahümmeecirna min fitnetil messihi deccalı vessüfyan
@@ -1096,12 +1201,10 @@ function renderTeacherCfgUI() {
 
 async function tryDecryptExamPayload(payload, keysToTry) {
   if (!payload) return null;
-  if (typeof payload !== 'string') return payload;
+  if (!isBlob(payload)) return payload;   // zaten düz veri
   for (const k of keysToTry) {
     if (!k) continue;
-    try {
-      return await decJson(k, payload);
-    } catch (_) {}
+    try { return await decDeep(k, payload); } catch (_) {}
   }
   return null;
 }
@@ -1364,38 +1467,115 @@ $('previewTeacherScreenBtn')?.addEventListener('click', async () => {
 /* --- SEKME 3: YAYINLANAN SINAVLAR --- */
 function renderExamList(map) {
   const list = Object.entries(map).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
-  $('examList').innerHTML = list.length ? list.map(([id, m]) => `
+  $('examList').innerHTML = list.length ? list.map(([id, m]) => {
+    const has = teacherExamKeys ? teacherExamKeys.has(id) : null;
+    const badge = has === null ? '' : has
+      ? '<span class="tag t-ok" style="margin-left:6px;">Öğretmen ✔</span>'
+      : '<span class="tag t-bad" style="margin-left:6px;" title="Bu sınav öğretmen ekranında görünmez">Öğretmen ✖</span>';
+    return `
     <tr>
-      <td><b>${esc(m.title)}</b></td>
+      <td><b>${esc(m.title)}</b>${badge}</td>
       <td>${esc(m.date)}</td>
       <td>${m.count} öğrenci</td>
       <td>
         <div class="row" style="gap:6px;">
           <button class="sec sm" data-rename="${esc(id)}" type="button">✏️ Adını Değiştir</button>
+          <button class="sec sm" data-thtml="${esc(id)}" type="button" title="Bu sınavın genel analiz HTML'ini öğretmen ekranına yükle / değiştir">👩‍🏫 Öğretmen HTML</button>
           <button class="danger sm" data-del="${esc(id)}" type="button">🗑️ Sil</button>
         </div>
       </td>
-    </tr>`).join('') : '<tr><td colspan="4" class="sub">Henüz yayınlanmış sınav yok.</td></tr>';
+    </tr>`;
+  }).join('') : '<tr><td colspan="4" class="sub">Henüz yayınlanmış sınav yok.</td></tr>';
+}
+
+/* Sınav adını öğrenci karneleri + öğretmen kaydı + yönetici listesinde birlikte değiştirir */
+async function renameExamEverywhere(examId, newTitle, msgEl) {
+  const oldTitle = adminExams[examId]?.title || '';
+  const students = Object.values(adminIdx).filter(v => v && v.id && v.pw);
+  let done = 0, fail = 0, changed = 0;
+  const progress = () => { msgEl.innerHTML = `<div class="hint">Sınav adı öğrenci karnelerinde güncelleniyor… ${done}/${students.length}</div>`; };
+  progress();
+  const ups = [];
+  await mapLimit(students, 6, async (v) => {
+    try {
+      const sn = await db.ref(`students/${v.id}/e/${examId}`).once('value');
+      if (sn.exists()) {
+        const { key } = await derive(v.pw);
+        const rec = await decDeep(key, sn.val());
+        rec.title = newTitle;
+        ups.push([`students/${v.id}/e/${examId}`, await encJson(key, rec)]);
+        changed++;
+      }
+    } catch (x) { fail++; console.warn('Karne adı güncellenemedi', x); }
+    done++; if (done % 5 === 0 || done === students.length) progress();
+  });
+  for (let i = 0; i < ups.length; i += 40) {
+    const upd = {}; ups.slice(i, i + 40).forEach(([k, v]) => { upd[k] = v; });
+    await db.ref().update(upd);
+  }
+
+  let tchNote = '';
+  if (teacherCfg?.pw) {
+    try {
+      msgEl.innerHTML = '<div class="hint">Öğretmen kaydı güncelleniyor…</div>';
+      const td = await derive(teacherCfg.pw);
+      const base = `teachers/${td.id}/exams/${examId}`;
+      const val = (await db.ref(base).once('value')).val();
+      if (val) {
+        const upd = {};
+        let meta = null;
+        if (val.meta) { try { meta = await decDeep(td.key, val.meta); } catch (e) {} }
+        if (!meta || typeof meta !== 'object') meta = { examId, date: adminExams[examId]?.date || '', ts: adminExams[examId]?.ts || 0 };
+        meta.title = newTitle;
+        upd[base + '/meta'] = await encJson(td.key, meta);
+        if (val.html) {
+          try {
+            let h = await decDeep(td.key, val.html);
+            if (typeof h === 'string' && oldTitle.length >= 3) {
+              const a = JSON.stringify(oldTitle), b = JSON.stringify(newTitle);
+              if (h.includes(a)) { h = h.split(a).join(b); upd[base + '/html'] = await encJson(td.key, h); }
+            }
+          } catch (e) {}
+        }
+        await db.ref().update(upd);
+        tchNote = ' • öğretmen kaydı güncellendi';
+      } else tchNote = ' • bu sınav öğretmen ekranında yok (👩‍🏫 Öğretmen HTML ile ekleyebilirsiniz)';
+    } catch (x) { tchNote = ' • öğretmen kaydı güncellenemedi: ' + esc(x.message); }
+  }
+  await db.ref(`admin/exams/${examId}/title`).set(newTitle);
+  await loadAdminData();
+  msgEl.innerHTML = `<div class="${fail ? 'err' : 'okbox'}">✔ Sınav adı "${esc(newTitle)}" olarak güncellendi • ${changed} öğrenci karnesi${tchNote}${fail ? ` • <b>${fail} öğrenci güncellenemedi</b> (tekrar deneyin)` : ''}.</div>`;
 }
 
 $('examList').addEventListener('click', async (e) => {
   const delId = e.target.getAttribute('data-del');
   const renId = e.target.getAttribute('data-rename');
+  const thtmlId = e.target.getAttribute('data-thtml');
+  const emsg = $('examActionMsg');
+
+  if (thtmlId) {
+    if (!requireAdminAuth(emsg)) return;
+    if (!teacherCfg?.pw) { emsg.innerHTML = '<div class="err">Önce "Öğretmen Şifresi & Güvenlik" sekmesinden öğretmen şifresi belirleyin.</div>'; return; }
+    pendingTeacherExamId = thtmlId;
+    $('teacherHtmlFile').click();
+    return;
+  }
 
   if (renId) {
-    if (!requireAdminAuth()) return;
+    if (!requireAdminAuth(emsg)) return;
     const cur = adminExams[renId]?.title || '';
     const next = prompt('Yeni sınav başlığını girin:', cur);
     if (!next || next.trim() === cur) return;
+    e.target.disabled = true;
     try {
-      await db.ref(`admin/exams/${renId}/title`).set(next.trim());
-      await loadAdminData();
-    } catch (x) { alert('Güncellenemedi: ' + x.message); }
+      await renameExamEverywhere(renId, next.trim(), emsg);
+    } catch (x) { emsg.innerHTML = `<div class="err">Güncellenemedi: ${esc(x.message)}</div>`; }
+    e.target.disabled = false;
     return;
   }
 
   if (delId) {
-    if (!requireAdminAuth()) return;
+    if (!requireAdminAuth(emsg)) return;
     if (!confirm('Bu sınav tüm öğrenci ve öğretmen kayıtlarından silinecek. Onaylıyor musunuz?')) return;
     e.target.disabled = true;
     try {
@@ -1406,6 +1586,86 @@ $('examList').addEventListener('click', async (e) => {
       await db.ref().update(upd);
       await loadAdminData();
     } catch (x) { alert('Silinemedi: ' + x.message); e.target.disabled = false; }
+  }
+});
+
+/* Katmanlı/farklı anahtarlı şifrelemeyi verilen anahtar listesiyle çöz */
+async function decAny(keys, blob) {
+  let v = blob;
+  for (let i = 0; i < 6 && isBlob(v); i++) {
+    let ok = false;
+    for (const k of keys) { try { v = await decJson(k, v); ok = true; break; } catch (_) {} }
+    if (!ok) throw new Error('çözülemedi');
+  }
+  return v;
+}
+
+$('repairTeacherBtn').addEventListener('click', async () => {
+  const msg = $('examActionMsg');
+  if (!requireAdminAuth(msg)) return;
+  if (!teacherCfg?.pw) { msg.innerHTML = '<div class="err">Önce öğretmen şifresi belirleyin.</div>'; return; }
+  const oldPwIn = prompt('Daha önce kullandığınız ESKİ öğretmen şifresini girin (hatırlamıyorsanız boş bırakın; bozuk HTML\'ler "Öğretmen HTML" ile yeniden yüklenir):', '');
+  if (oldPwIn === null) return;
+  const btn = $('repairTeacherBtn'); btn.disabled = true;
+  try {
+    msg.innerHTML = '<div class="hint">Öğretmen kayıtları denetleniyor…</div>';
+    const td = await derive(teacherCfg.pw);
+    const keys = [td.key];
+    let oldD = null;
+    if (normPw(oldPwIn).length >= 8) { oldD = await derive(oldPwIn); keys.push(oldD.key); }
+    const snap = await db.ref(`teachers/${td.id}/exams`).once('value');
+    const cur = snap.val() || {};
+    let oldExams = {};
+    if (oldD) oldExams = (await db.ref(`teachers/${oldD.id}/exams`).once('value')).val() || {};
+    const ids = new Set([...Object.keys(cur), ...Object.keys(adminExams)]);
+    let fixedMeta = 0, fixedHtml = 0, okCnt = 0; const needUpload = [];
+    for (const eid of ids) {
+      const c = cur[eid] || {}, o = oldExams[eid] || {};
+      const upd = {};
+      let meta = null, html = null;
+      for (const src of [c.meta, o.meta]) { if (src && meta === null) { try { meta = await decAny(keys, src); } catch (_) {} } }
+      for (const src of [c.html, o.html]) { if (src && html === null) { try { html = await decAny(keys, src); } catch (_) {} } }
+      if (meta && typeof meta === 'object' && meta.title) {
+        // temiz mi? tek katman değilse yeniden yaz
+        let clean = false; try { const t = await decJson(td.key, c.meta); clean = !isBlob(t); } catch (_) {}
+        if (!clean) { upd.meta = await encJson(td.key, meta); fixedMeta++; }
+      } else if (adminExams[eid] && (c.html || html)) {
+        const m = adminExams[eid];
+        upd.meta = await encJson(td.key, { examId: eid, title: m.title, date: m.date, classLabel: '', ts: m.ts || 0 }); fixedMeta++;
+      }
+      if (typeof html === 'string') {
+        let clean = false; try { const t = await decJson(td.key, c.html); clean = typeof t === 'string'; } catch (_) {}
+        if (!clean) { upd.html = await encJson(td.key, html); fixedHtml++; }
+      } else if (adminExams[eid]) needUpload.push(adminExams[eid].title);
+      if (Object.keys(upd).length) await db.ref(`teachers/${td.id}/exams/${eid}`).update(upd); else okCnt++;
+    }
+    await loadAdminData();
+    msg.innerHTML = `<div class="${needUpload.length ? 'err' : 'okbox'}">🔧 Denetim bitti • sağlam: ${okCnt} • başlığı onarılan: ${fixedMeta} • HTML'i onarılan: ${fixedHtml}${needUpload.length ? `<br><b>HTML'i kurtarılamayan sınavlar (👩‍🏫 Öğretmen HTML ile dosyayı yeniden yükleyin):</b> ${needUpload.map(esc).join(', ')}` : ''}</div>`;
+  } catch (x) { msg.innerHTML = `<div class="err">Onarım başarısız: ${esc(x.message)}</div>`; }
+  btn.disabled = false;
+});
+
+$('teacherHtmlFile').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0]; ev.target.value = '';
+  const id = pendingTeacherExamId; pendingTeacherExamId = null;
+  const msg = $('examActionMsg');
+  if (!f || !id || !adminExams[id]) return;
+  if (!requireAdminAuth(msg)) return;
+  try {
+    const html = await f.text();
+    let classLabel = '';
+    try { classLabel = extractPreloaded(html)?.portal?.classLabel || ''; } catch (e) {}
+    if (!confirm(`"${adminExams[id].title}" sınavının öğretmen genel analiz HTML'i "${f.name}" dosyasıyla ${teacherExamKeys && teacherExamKeys.has(id) ? 'DEĞİŞTİRİLECEK' : 'eklenecek'}. Onaylıyor musunuz?`)) return;
+    msg.innerHTML = '<div class="hint">Öğretmen HTML\'i şifrelenip yükleniyor…</div>';
+    const m = adminExams[id];
+    const td = await derive(teacherCfg.pw);
+    const metaEnc = await encJson(td.key, { examId: id, title: m.title, date: m.date, classLabel, ts: m.ts || 0 });
+    const htmlEnc = await encJson(td.key, html);
+    await db.ref(`teachers/${td.id}/exams/${id}`).set({ meta: metaEnc, html: htmlEnc });
+    await loadAdminData();
+    msg.innerHTML = `<div class="okbox">✔ "${esc(m.title)}" sınavı öğretmen ekranına eklendi.</div>`;
+  } catch (x) {
+    msg.innerHTML = `<div class="err">Yüklenemedi: ${esc(x.message)}</div>`;
   }
 });
 
@@ -1451,12 +1711,70 @@ function renderStudentDirectory() {
             <button class="sec sm" data-prev-stu="${esc(cleanPw)}" type="button" title="Öğrenci Karnesini Doğrudan Aç">👁️ Karne</button>
             <button class="sec sm" data-copy-link="${esc(link)}" type="button" title="Öğrenciye Özel Bağlantıyı Kopyala">🔗 Link</button>
             <button class="sec sm" data-copy-pw="${esc(showPw(cleanPw))}" type="button" title="Şifreyi Kopyala">📋 Şifre</button>
+            <button class="sec sm" data-edit-no="${esc(s.no)}" type="button" title="Okul numarasını düzenle">✏️ No</button>
             <button class="sec sm" data-reset-stu="${esc(s.no)}" type="button" title="Yeni Şifre Ata">🔑 Değiştir</button>
             <button class="danger sm" data-del-stu="${esc(s.no)}" type="button" title="Öğrenciyi Sil">✕</button>
           </div>
         </td>
       </tr>`;
   }).join('') : '<tr><td colspan="5" class="sub">Eşleşen öğrenci kaydı bulunamadı.</td></tr>';
+}
+
+/* Okul numarası düzenleme; aynı numaralı kayıt varsa sınavları birleştirir (2 onay) */
+async function changeStudentNo(oldKey, msg) {
+  const stu = adminIdx[oldKey]; if (!stu) return;
+  const input = prompt(`${stu.name} (${oldKey}) için yeni okul numarasını girin:`, oldKey);
+  if (input === null) return;
+  const newNo = String(input).trim();
+  if (!newNo) { alert('Numara boş olamaz.'); return; }
+  const newKey = safeNo(newNo);
+  if (newKey === oldKey) return;
+  const target = adminIdx[newKey];
+  const { key: srcKey } = await derive(stu.pw);
+
+  if (!target) {
+    if (!confirm(`${stu.name} öğrencisinin okul numarası ${oldKey} → ${newNo} olarak değiştirilecek. Şifresi ve sınavları aynı kalır. Onaylıyor musunuz?`)) return;
+    const pSnap = await db.ref(`students/${stu.id}/p`).once('value');
+    if (!pSnap.exists()) throw new Error('Öğrenci kaydı bulunamadı.');
+    const prof = await decDeep(srcKey, pSnap.val());
+    prof.no = newNo;
+    const upd = {};
+    upd[`students/${stu.id}/p`] = await encJson(srcKey, prof);
+    upd[`admin/idx/${newKey}`] = { pw: stu.pw, id: stu.id, name: stu.name, cls: stu.cls };
+    upd[`admin/idx/${oldKey}`] = null;
+    await db.ref().update(upd);
+    await loadAdminData();
+    msg.innerHTML = `<div class="okbox">✔ ${esc(stu.name)} numarası ${esc(oldKey)} → ${esc(newNo)} olarak güncellendi.</div>`;
+    return;
+  }
+
+  // ---- Aynı numaralı kayıt var: BİRLEŞTİRME ----
+  msg.innerHTML = '<div class="hint">Kayıtlar okunuyor…</div>';
+  const [sSnap, tSnap] = await Promise.all([db.ref('students/' + stu.id).once('value'), db.ref('students/' + target.id).once('value')]);
+  const sVal = sSnap.val() || {}, tVal = tSnap.val() || {};
+  const srcIds = Object.keys(sVal.e || {}), tgtIds = new Set(Object.keys(tVal.e || {}));
+  const movable = srcIds.filter(k => !tgtIds.has(k));
+  const conflicts = srcIds.filter(k => tgtIds.has(k));
+  const titleOf = (k) => adminExams[k]?.title || k;
+
+  if (!confirm(`⚠ BİRLEŞTİRME (1/2)\n\n"${newNo}" numarası zaten ${target.name} (${target.cls}) öğrencisine ait.\n\n${stu.name} (${stu.cls}) kaydındaki ${movable.length} sınav, ${target.name} kaydına taşınacak ve ${stu.name} kaydı silinecek.\n${target.name} kaydının adı ve şifresi korunur; ${stu.name} şifresi geçersiz olur.\n\nDevam edilsin mi?`)) { msg.innerHTML = ''; return; }
+  const cfTxt = conflicts.length
+    ? `\n\n❗ ÇAKIŞAN SINAV (${conflicts.length}): ${conflicts.map(titleOf).join(', ')}\nBu sınavlarda her iki kayıt da var. ${target.name} sonucu KORUNUR, ${stu.name} sonucu SİLİNİR.`
+    : '\n\nÇakışan sınav yok.';
+  if (!confirm(`⚠ SON ONAY (2/2) — GERİ ALINAMAZ\n\n${stu.name} (${oldKey}) → ${target.name} (${newNo})\nTaşınacak sınav: ${movable.length}${cfTxt}\n\nSınavlarda sorun olabileceğinden önce yedek almanız önerilir (Araçlar sekmesi). Birleştirilsin mi?`)) { msg.innerHTML = ''; return; }
+
+  const { key: tgtKey } = await derive(target.pw);
+  const upd = {};
+  for (const k of movable) {
+    const rec = await decDeep(srcKey, sVal.e[k]);   // çözülemezse hiçbir şey yazılmadan hata verir
+    upd[`students/${target.id}/e/${k}`] = await encJson(tgtKey, rec);
+  }
+  conflicts.forEach(k => { if (adminExams[k]) upd[`admin/exams/${k}/count`] = Math.max(0, (Number(adminExams[k].count) || 1) - 1); });
+  upd[`students/${stu.id}`] = null;
+  upd[`admin/idx/${oldKey}`] = null;
+  await db.ref().update(upd);
+  await loadAdminData();
+  msg.innerHTML = `<div class="okbox">✔ Birleştirildi: ${esc(stu.name)} → ${esc(target.name)} (${esc(newNo)}) • ${movable.length} sınav taşındı${conflicts.length ? ` • ${conflicts.length} çakışan sınavda ${esc(target.name)} sonucu korundu` : ''}.</div>`;
 }
 
 $('stuSearch').addEventListener('input', renderStudentDirectory);
@@ -1468,7 +1786,17 @@ $('allStuBody').addEventListener('click', async (e) => {
   const prevPw = e.target.getAttribute('data-prev-stu');
   const resetNo = e.target.getAttribute('data-reset-stu');
   const delNo = e.target.getAttribute('data-del-stu');
+  const editNo = e.target.getAttribute('data-edit-no');
   const msg = $('stuActionMsg');
+
+  if (editNo) {
+    if (!requireAdminAuth(msg)) return;
+    e.target.disabled = true;
+    try { await changeStudentNo(editNo, msg); }
+    catch (x) { msg.innerHTML = `<div class="err">Numara değiştirilemedi: ${esc(x.message)}</div>`; }
+    e.target.disabled = false;
+    return;
+  }
 
   if (copyPw) {
     await copyTextSafe(copyPw);
