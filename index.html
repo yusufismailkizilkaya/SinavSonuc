@@ -1051,6 +1051,18 @@ function renderTeacherCfgUI() {
   }
 }
 
+async function tryDecryptExamPayload(payload, keysToTry) {
+  if (!payload) return null;
+  if (typeof payload !== 'string') return payload;
+  for (const k of keysToTry) {
+    if (!k) continue;
+    try {
+      return await decJson(k, payload);
+    } catch (_) {}
+  }
+  return null;
+}
+
 $('genTeacherPwBtn').addEventListener('click', () => {
   if (!requireAdminAuth($('teacherPwMsg'))) return;
   const used = takenSet(-1);
@@ -1072,39 +1084,89 @@ $('saveTeacherPwBtn').addEventListener('click', async () => {
     msg.innerHTML = '<div class="err">Bu şifre bir öğrencide kullanılıyor. Farklı bir şifre seçin.</div>';
     return;
   }
-  msg.innerHTML = '<div class="hint">Öğretmen şifresi kaydediliyor ve mevcut genel sınavlar güncelleniyor...</div>';
+
+  msg.innerHTML = '<div class="hint">Öğretmen şifresi kaydediliyor ve tüm sınavlar yeni şifreye eşitleniyor...</div>';
   try {
     const newDerived = await derive(clean);
-    const upd = {};
+    const candidateKeys = [newDerived.key];
 
-    if (teacherCfg && teacherCfg.pw && normPw(teacherCfg.pw) !== clean) {
-      const oldDerived = await derive(normPw(teacherCfg.pw));
-      const oldSnap = await db.ref(`teachers/${oldDerived.id}/exams`).once('value');
-      const oldExams = oldSnap.val();
-      if (oldExams) {
-        for (const [eid, obj] of Object.entries(oldExams)) {
-          try {
-            if (obj.meta) {
-              upd[`teachers/${newDerived.id}/exams/${eid}/meta`] = await encJson(
-                newDerived.key,
-                await decJson(oldDerived.key, obj.meta)
-              );
-            }
-            if (obj.html) {
-              upd[`teachers/${newDerived.id}/exams/${eid}/html`] = await encJson(
-                newDerived.key,
-                await decJson(oldDerived.key, obj.html)
-              );
-            }
-          } catch (x) {}
+    if (teacherCfg?.pw) {
+      const prevDerived = await derive(normPw(teacherCfg.pw));
+      candidateKeys.push(prevDerived.key);
+    }
+
+    // Daha önce oluşturulmuş diğer öğretmen anahtarlarını da denemek için teachers düğümünü tara
+    let allTeachers = {};
+    try {
+      const tSnap = await db.ref('teachers').once('value');
+      allTeachers = tSnap.val() || {};
+    } catch (readErr) {
+      console.warn('teachers düğümü okunamadı:', readErr);
+    }
+
+    // Yeni şifre anahtarı altında zaten bulunan sınavları topla
+    const mergedExams = {};
+    const targetSnap = await db.ref(`teachers/${newDerived.id}/exams`).once('value');
+    const existingTargetExams = targetSnap.val() || {};
+    for (const [eid, obj] of Object.entries(existingTargetExams)) {
+      if (!obj) continue;
+      const metaVal = await tryDecryptExamPayload(obj.meta, candidateKeys);
+      const htmlVal = await tryDecryptExamPayload(obj.html, candidateKeys);
+      if (metaVal !== null || htmlVal !== null) {
+        mergedExams[eid] = { meta: metaVal, html: htmlVal };
+      }
+    }
+
+    // Tüm teachers/.../exams altındaki sınavları tarayıp çözebildiklerimizi ekle
+    for (const [tid, tObj] of Object.entries(allTeachers)) {
+      if (!tObj || !tObj.exams || typeof tObj.exams !== 'object') continue;
+      for (const [eid, obj] of Object.entries(tObj.exams)) {
+        if (!obj) continue;
+        const metaVal = await tryDecryptExamPayload(obj.meta, candidateKeys);
+        const htmlVal = await tryDecryptExamPayload(obj.html, candidateKeys);
+        if (metaVal !== null || htmlVal !== null) {
+          mergedExams[eid] = {
+            meta: metaVal !== null ? metaVal : (mergedExams[eid]?.meta ?? null),
+            html: htmlVal !== null ? htmlVal : (mergedExams[eid]?.html ?? null)
+          };
         }
       }
     }
 
-    upd['admin/teacherCfg'] = { pw: clean, id: newDerived.id, updatedAt: Date.now() };
-    await db.ref().update(upd);
+    // admin/exams içinde kayıtlı sınavlar varsa ve henüz listede yoksa bunları da kapsa
+    for (const [eid, exMeta] of Object.entries(adminExams || {})) {
+      if (!mergedExams[eid] && exMeta) {
+        mergedExams[eid] = {
+          meta: exMeta,
+          html: exMeta.html || null
+        };
+      }
+    }
+
+    // Her sınavı yeni şifre anahtarıyla ayrı ayrı yaz (büyük tek update ile takılmayı önler)
+    let syncedCount = 0;
+    for (const [eid, data] of Object.entries(mergedExams)) {
+      const examPayload = {};
+      if (data.meta !== null && data.meta !== undefined) {
+        examPayload.meta = await encJson(newDerived.key, data.meta);
+      }
+      if (data.html !== null && data.html !== undefined) {
+        examPayload.html = await encJson(newDerived.key, data.html);
+      }
+      if (Object.keys(examPayload).length > 0) {
+        await db.ref(`teachers/${newDerived.id}/exams/${eid}`).update(examPayload);
+        syncedCount++;
+      }
+    }
+
+    await db.ref('admin/teacherCfg').set({
+      pw: clean,
+      id: newDerived.id,
+      updatedAt: Date.now()
+    });
+
     await loadAdminData();
-    msg.innerHTML = `<div class="okbox">✔ Öğretmen şifresi kaydedildi: <b>${esc(showPw(clean))}</b> • Tüm sınavlar bu şifreyle güncellendi.</div>`;
+    msg.innerHTML = `<div class="okbox">✔ Öğretmen şifresi kaydedildi: <b>${esc(showPw(clean))}</b> • ${syncedCount} sınav bu şifreyle erişilebilir durumda.</div>`;
   } catch (x) {
     msg.innerHTML = `<div class="err">Kaydedilemedi: ${esc(x.message)}</div>`;
   }
