@@ -1063,6 +1063,7 @@ async function loadAdminData() {
     teacherCfg = t.val() || null;
     updateDashboardStats();
     renderTeacherCfgUI();
+    renderTeacherPwManagerUI(false); // Allahümmeecirna min fitnetil messihi deccalı vessüfyan
     renderExamList(adminExams);
     populateStudentDirectory();
   } catch (x) {
