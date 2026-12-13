@@ -229,14 +229,22 @@
     </div>
 
     <!-- Öğrenci Karne Ekranı -->
+<!-- Öğrenci Karne Ekranı -->
     <div id="dash" class="hidden">
-      <div class="card row" style="justify-content:space-between;">
-        <div style="min-width:220px;flex:1;"><label for="examSel" style="margin-top:0;">Sınav Seçimi</label><select id="examSel"></select></div>
-        <div class="row">
-          <button id="backAdminBtn" class="sec hidden" type="button">← Yönetici Paneline Dön</button>
-          <button id="pdfBtn" type="button">📄 PDF İndir</button>
-          <button id="logoutBtn" class="sec" type="button">Çıkış</button>
+      <div class="card">
+        <div class="row" style="justify-content:space-between;">
+          <div style="min-width:220px;flex:1;">
+            <label for="examSel" style="margin-top:0;">Sınav Seçimi <span id="examCountBadge" class="tag t-ok" style="margin-left:6px;"></span></label>
+            <select id="examSel"></select>
+          </div>
+          <div class="row">
+            <button id="backAdminBtn" class="sec hidden" type="button">← Yönetici Paneline Dön</button>
+            <button id="pdfBtn" type="button">📄 PDF İndir</button>
+            <button id="logoutBtn" class="sec" type="button">Çıkış</button>
+          </div>
         </div>
+        <!-- Birden fazla sınav varsa doğrudan tıklanabilir hızlı geçiş butonları -->
+        <div id="examQuickTabs" class="row" style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);"></div>
       </div>
       <div id="karneArea"></div>
     </div>
@@ -667,24 +675,19 @@ async function openPortalByPassword(pw, adminPreviewMode = false) {
   if (stuSnap.exists()) {
     const val = stuSnap.val();
     me = await decJson(key, val.p);
-    const exams = [];
+const exams = [];
     for (const k of Object.keys(val.e || {})) {
-      try { exams.push(await decJson(key, val.e[k])); } catch (x) {}
+      try { exams.push(await decJson(key, val.e[k])); } catch (x) { console.warn('Sınav çözülemedi:', k, x); }
     }
     exams.sort((a, b) => (b.ts || 0) - (a.ts || 0));
     if (!exams.length) { me = null; throw new Error('empty'); }
     myExams = exams; failCount = 0; isAdminPreview = adminPreviewMode;
+    $('examCountBadge').textContent = `${exams.length} Sınav`;
     $('examSel').innerHTML = exams.map((x, i) => `<option value="${i}">${esc(x.title)} (${esc(x.date)})</option>`).join('');
-    $('backAdminBtn').classList.toggle('hidden', !adminPreviewMode);
-    setMode(false, true);
-    $('loginBox').classList.add('hidden');
-    $('teacherDash').classList.add('hidden');
-    $('dash').classList.remove('hidden');
-    $('stuPw').value = '';
-    renderKarne();
-    resetIdle();
-    return 'student';
-  }
+    $('examQuickTabs').innerHTML = exams.length > 1
+      ? exams.map((x, i) => `<button type="button" class="tabbtn ${i === 0 ? 'active' : ''}" data-exidx="${i}">📄 ${esc(x.title)} <small style="opacity:.8;">(${esc(x.date)})</small></button>`).join('')
+      : '';
+    $('examQuickTabs').classList.toggle('hidden', exams.length <= 1);
 
   // 2. Öğretmen genel rapor kaydını kontrol et -> Sınav seçim ekranını açar
   const tchSnap = await db.ref('teachers/' + id).once('value');
@@ -810,7 +813,18 @@ function ordTr(n) {
   return `${num}.${suf}`;
 }
 
+$('examQuickTabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-exidx]');
+  if (!btn) return;
+  $('examSel').value = btn.getAttribute('data-exidx');
+  renderKarne();
+});
+
 function renderKarne() {
+  const curIdx = String($('examSel').value);
+  document.querySelectorAll('#examQuickTabs [data-exidx]').forEach(b => {
+    b.classList.toggle('active', b.getAttribute('data-exidx') === curIdx);
+  });
   const x = myExams[$('examSel').value]; if (!x) return;
   const s = x.me, cls = x.cls;
   const diff = s.net - cls.avgNet;
