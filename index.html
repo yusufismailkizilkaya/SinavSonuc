@@ -300,6 +300,55 @@
           <button class="sec sm" id="refreshAllBtn" type="button">↻ Verileri Yenile</button>
           <button class="danger sm" id="admOut" type="button">Çıkış</button>
         </div>
+  <div id="adminWork" class="hidden">
+      <div class="card row" style="justify-content:space-between;">
+        <div>
+          <b id="admWho" style="color:var(--primary2);"></b>
+          <div class="sub" style="margin:0;">Güvenli Yönetici Oturumu • GitHub Public Uyumlu (Sıfır-Bilgi Şifreleme)</div>
+        </div>
+        <div class="row">
+          <button class="sec sm" id="refreshAllBtn" type="button">↻ Verileri Yenile</button>
+          <button class="danger sm" id="admOut" type="button">Çıkış</button>
+        </div>
+      </div>
+
+      <!-- Öğretmen Şifre Kontrol ve Yönetim Paneli Kartı Buraya -->
+      <div class="card" id="teacherPwManagerCard">
+        <h2>Öğretmen Şifre Kontrol ve Yönetim Paneli</h2>
+        <p class="sub">Aktif genel öğretmen şifresini kontrol edin, değiştirin veya eski öğretmen şifre/ID kayıtlarını temizleyin.</p>
+
+        <div class="statbox" style="margin-bottom:12px;">
+          <span>Aktif Öğretmen Şifresi ve Kimliği</span>
+          <b id="mgrActivePwText">-</b>
+          <small id="mgrActiveIdText" style="color:var(--muted);font-size:11.5px;word-break:break-all;">ID: -</small>
+        </div>
+
+        <div class="row" style="margin-bottom:12px;">
+          <input id="mgrNewPwInput" type="text" placeholder="Yeni öğretmen şifresi (en az 8 karakter)" style="flex:1;min-width:220px;">
+          <button id="mgrGenPwBtn" type="button" class="sec">🎲 Rastgele</button>
+          <button id="mgrSavePwBtn" type="button">💾 Şifreyi Kaydet ve Eşitle</button>
+          <button id="mgrRefreshBtn" type="button" class="sec">🔄 Listeyi Yenile</button>
+        </div>
+
+        <div id="mgrStatusMsg"></div>
+
+        <h3 style="margin:14px 0 8px;font-size:15px;">Kayıtlı Öğretmen Kimlikleri (Aktif &amp; Eski)</h3>
+        <div class="scroll">
+          <table>
+            <thead>
+              <tr>
+                <th>Durum</th>
+                <th>Öğretmen ID</th>
+                <th>Sınav Sayısı</th>
+                <th>İşlem</th>
+              </tr>
+            </thead>
+            <tbody id="mgrTeacherListBody">
+              <tr><td colspan="4" style="color:var(--muted);">Yükleniyor...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
       </div>
 
       <div class="kpis4">
