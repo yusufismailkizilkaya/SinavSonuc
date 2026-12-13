@@ -1,0 +1,1533 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Kalecik Anadolu Lisesi — Karne Portalı</title>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root { --bg:#0b1522; --surface:#101f33; --surface2:#152a42; --border:#24405f; --text:#e8f1fb; --muted:#9db4cc; --primary:#2a7fd4; --primary2:#4aa3e8; --ok:#34d399; --bad:#fb7185; --warn:#fbbf24; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background: radial-gradient(circle at 12% 0%, #12304f 0, transparent 45%), radial-gradient(circle at 92% 8%, #0f2744 0, transparent 40%), var(--bg); background-attachment: fixed; color: var(--text); font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif; min-height:100%; }
+  body { overflow-x:hidden; }
+
+  header { position:sticky; top:0; z-index:20; background: rgba(11,21,34,.94); backdrop-filter: blur(8px); border-bottom:3px solid transparent; border-image: linear-gradient(90deg,#9ad0f5,#2a7fd4,#d6ecff) 1; }
+  .hd { max-width:1100px; margin:0 auto; padding:10px 14px; display:flex; align-items:center; gap:10px; }
+  .logo { position:relative; width:50px; height:50px; border-radius:12px; overflow:hidden; flex:none; display:flex; align-items:center; justify-content:center; font-size:26px; color:var(--primary2); cursor:pointer; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .logo video { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
+  .hd h1 { margin:0; font-size:16px; line-height:1.25; color:#cfe6fb; }
+  .hd h1 small { display:block; font-weight:600; font-size:12px; color:var(--muted); }
+  .bism { height:40px; max-width:110px; object-fit:contain; margin-left:auto; border-radius:8px; }
+
+  main { max-width:1100px; margin:0 auto; padding:18px 14px 60px; }
+
+  .card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:18px; margin-bottom:16px; box-shadow:0 8px 24px rgba(0,0,0,.25); }
+  .card h2 { margin:0 0 4px; font-size:18px; } .sub { color:var(--muted); font-size:13px; margin:0 0 14px; }
+  label { display:block; font-size:12.5px; color:var(--muted); margin:10px 0 4px; font-weight:600; }
+  input, select { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--border); background:#0b1a2c; color:var(--text); font-size:14.5px; font-family:inherit; }
+  input:focus, select:focus { outline:2px solid var(--primary); border-color:var(--primary); }
+  button { font-family:inherit; cursor:pointer; border:0; border-radius:10px; padding:10px 15px; font-weight:700; font-size:13.5px; color:#fff; background:linear-gradient(135deg,var(--primary),var(--primary2)); min-height:40px; transition:opacity .15s, transform .05s; }
+  button:active { transform:scale(.98); }
+  button.sec { background:var(--surface2); border:1px solid var(--border); color:var(--text); }
+  button.danger { background:#9f1239; }
+  button.sm { padding:6px 10px; min-height:32px; font-size:12px; border-radius:8px; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .err { margin-top:10px; padding:10px 12px; border-radius:10px; background:#3b1220; border:1px solid #9f1239; color:#fecdd3; font-size:13.5px; }
+  .okbox { margin-top:10px; padding:10px 12px; border-radius:10px; background:#0c2a22; border:1px solid #047857; color:#a7f3d0; font-size:13.5px; }
+  .hint { margin-top:10px; padding:10px 12px; border-radius:10px; background:#1b2a14; border:1px solid #4d7c0f; color:#d9f99d; font-size:13px; }
+  .hidden { display:none !important; }
+
+  /* SubhanAllah Arka Planlı ve Saydam Şifre Kutulu Giriş Sahnesi */
+  .loginStage {
+    position: relative;
+    min-height: calc(100vh - 110px);
+    border-radius: 22px;
+    padding: 28px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 50% 24%, rgba(35, 58, 82, 0.35) 0%, rgba(16, 28, 42, 0.72) 65%, rgba(11, 21, 34, 0.88) 100%),
+      #162433;
+    border: 1px solid #35506b;
+    box-shadow: 0 20px 50px rgba(0,0,0,.45);
+  }
+  .loginStage::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url('https://raw.githubusercontent.com/yusufismailkizilkaya/ses786/refs/heads/main/SubhanAllah.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    opacity: 0.42;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .loginCard {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 430px;
+    background: rgba(16, 31, 51, 0.36);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(186, 224, 255, 0.32);
+    border-radius: 20px;
+    padding: 26px 22px;
+    box-shadow: 0 18px 44px rgba(0,0,0,.38);
+  }
+  .loginCard input {
+    background: rgba(11, 26, 44, 0.58);
+    border: 1px solid rgba(186, 224, 255, 0.32);
+  }
+  .loginBrandTop {
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  table { width:100%; border-collapse:collapse; }
+  th, td { padding:9px 10px; text-align:left; font-size:13px; border-bottom:1px solid var(--border); }
+  th { color:var(--muted); font-size:11.5px; text-transform:uppercase; letter-spacing:.03em; background:var(--surface2); position:sticky; top:0; z-index:2; }
+  .scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+  .kpis5 { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:10px; }
+  .kpis4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin-bottom:14px; }
+  .statbox { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:12px; }
+  .statbox span { font-size:11.5px; color:var(--muted); display:block; }
+  .statbox b { font-size:20px; color:#fff; display:block; margin-top:2px; }
+  @media (max-width:700px){ .kpis5, .kpis4{ grid-template-columns:repeat(2,minmax(0,1fr)); } .twocol{ grid-template-columns:1fr !important; } }
+  .brow { display:grid; grid-template-columns:130px 1fr 130px; align-items:center; gap:8px; margin-bottom:7px; font-size:12px; }
+  @media (max-width:700px){ .brow{ grid-template-columns:90px 1fr; } .brow .bv{ grid-column:1 / -1; } }
+  .b1 { height:9px; background:#f1f5f9; border-radius:999px; overflow:hidden; margin-bottom:3px; } .b1 i { display:block; height:100%; background:#2a7fd4; }
+  .b2 { height:6px; background:#e2e8f0; border-radius:999px; overflow:hidden; } .b2 i { display:block; height:100%; background:#94a3b8; }
+  .bbox { border:1px solid #cfe3f6; border-radius:12px; padding:10px 14px; margin-top:14px; background:rgba(248,251,255,.92); }
+  .miss { border:1.5px solid #fca5a5; background:rgba(254,242,242,.95); border-radius:12px; padding:10px 14px; margin-top:14px; }
+  .mi { border-bottom:1px dashed #fecaca; padding:7px 0; font-size:12.5px; } .mi:last-child { border-bottom:0; }
+  .okb { background:#dcfce7; border:1px solid #86efac; color:#15803d; font-weight:700; border-radius:12px; padding:10px 14px; margin-top:14px; font-size:13px; }
+  .twocol { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  table.cmp th, table.cmp td { padding:5px 7px; font-size:11.5px; }
+  @media (max-width:700px){ .hd h1{font-size:14px} .bism{height:32px;max-width:80px} }
+  .login { max-width:420px; margin:30px auto; }
+
+  .tabs { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; border-bottom:1px solid var(--border); padding-bottom:12px; }
+  .tabbtn { background:var(--surface2); border:1px solid var(--border); color:var(--muted); font-weight:600; }
+  .tabbtn.active { background:linear-gradient(135deg,var(--primary),var(--primary2)); color:#fff; border-color:transparent; }
+
+  /* Karne kâğıdı (açık renkli — SubhanAllah arka plan filigranlı) */
+  #karneArea {
+    position: relative;
+    overflow: hidden;
+    background: #ffffff;
+    color: #0f172a;
+    border-radius: 14px;
+    padding: 22px;
+  }
+  #karneArea::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url('https://raw.githubusercontent.com/yusufismailkizilkaya/ses786/refs/heads/main/SubhanAllah.jpg');
+    background-size: cover;
+    background-position: center center;
+    background-repeat: no-repeat;
+    opacity: 0.065;
+    pointer-events: none;
+    z-index: 0;
+  }
+  #karneArea > * {
+    position: relative;
+    z-index: 1;
+  }
+  #karneArea h2 { color:#0f172a; margin:0; font-size:21px; }
+  #karneArea .meta { color:#475569; font-size:13px; margin:4px 0 0; }
+  .karneHeadBanner {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 2px solid #dbeafe;
+  }
+  .ansKeySection {
+    position: relative;
+    overflow: hidden;
+    margin-top: 18px;
+    padding: 12px;
+    border: 1px solid #dbeafe;
+    border-radius: 12px;
+    background: rgba(248, 251, 255, 0.85);
+  }
+  .ansKeySection::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-image: url('https://raw.githubusercontent.com/yusufismailkizilkaya/ses786/refs/heads/main/SubhanAllah.jpg');
+    background-size: contain;
+    background-position: center center;
+    background-repeat: no-repeat;
+    opacity: 0.09;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .ansKeySection > * {
+    position: relative;
+    z-index: 1;
+  }
+  #karneArea .k { border:1px solid #cfe3f6; border-top:3px solid #4aa3e8; border-radius:12px; padding:10px 12px; background:rgba(243,249,255,.92); }
+  #karneArea .k b { display:block; font-size:22px; margin-top:2px; }
+  #karneArea .k span { font-size:11.5px; color:#475569; }
+  #karneArea table th { background:#e8f2fc; color:#334155; border-bottom:1px solid #cfe3f6; position:static; }
+  #karneArea table td { border-bottom:1px solid #e2e8f0; color:#0f172a; }
+  #karneArea h3 { margin:18px 0 8px; font-size:15px; color:#1d4f96; border-left:4px solid #2a7fd4; padding-left:8px; }
+  .poem { margin-top:18px; border:1.5px solid #cfe3f6; border-left:5px solid #7fc0f2; background:rgba(238,246,253,.94); border-radius:10px; padding:10px 14px; font-size:12px; line-height:1.55; color:#1f3a5c; }
+  .poem .p1 { font-weight:700; margin-bottom:5px; } .poem .p2 { font-style:italic; color:#3a5a80; }
+  .tag { display:inline-block; padding:2px 9px; border-radius:999px; font-size:11.5px; font-weight:700; }
+  .t-ok { background:#dcfce7; color:#166534; } .t-mid { background:#fef3c7; color:#92400e; } .t-bad { background:#fee2e2; color:#991b1b; }
+  .pwcell { font-family:ui-monospace,Consolas,monospace; color:var(--warn); font-weight:700; letter-spacing:.04em; }
+  pre { background:#0b1a2c; border:1px solid var(--border); border-radius:10px; padding:12px; overflow:auto; font-size:12px; color:#cfe6fb; }
+  #printCards { display:none; }
+  @media print {
+    body > *:not(#printCards) { display:none !important; }
+    #printCards { display:grid !important; grid-template-columns:1fr 1fr; gap:8mm; }
+    .pcard { border:1.5px dashed #444; padding:6mm; break-inside:avoid; color:#000; background:#fff; font-size:11pt; line-height:1.38; word-break:break-word; }
+    html, body { background:#fff !important; }
+  }
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <div class="logo" id="logo" title="Kalecik Anadolu Lisesi">❄︎<video id="logoVideo" src="https://raw.githubusercontent.com/yusufismailkizilkaya/ses786/refs/heads/main/Kesikkalkis.mp4" autoplay loop muted playsinline webkit-playsinline></video></div>
+  <h1>Kalecik Anadolu Lisesi<small>Sınav Karne ve Analiz Portalı</small></h1>
+  <img class="bism" id="bism" alt="" src="https://raw.githubusercontent.com/yusufismailkizilkaya/ses786/refs/heads/main/startwithbismillah.jpg">
+</div></header>
+
+<main id="mainContainer">
+  <!-- ÖĞRENCİ & ÖĞRETMEN ORTAK GİRİŞ VE SONUÇ GÖRÜNÜMÜ -->
+  <section id="studentView">
+    <!-- Şifre Giriş Ekranı -->
+    <div class="loginStage" id="loginBox">
+      <div class="loginCard">
+        <div class="loginBrandTop">
+          <h2 style="margin:0;font-size:19px;color:#fff;">Karne &amp; Sonuç Girişi</h2>
+          <p class="sub" style="margin:6px 0 0;color:#d6e6f7;">Öğrenci veya öğretmen şifrenizi girin ya da size özel bağlantıyı kullanın.</p>
+        </div>
+        <form id="loginForm" autocomplete="off">
+          <label for="stuPw" style="color:#e2effc;">Şifreniz</label>
+          <input id="stuPw" type="password" autocomplete="off" autocapitalize="characters" placeholder="ör. K7M3P-9QXHW" required>
+          <div class="row" style="margin-top:14px;"><button id="loginBtn" type="submit" style="width:100%;">Giriş Yap ve Görüntüle</button></div>
+          <div id="loginErr" class="err hidden"></div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Öğrenci Karne Ekranı -->
+    <div id="dash" class="hidden">
+      <div class="card row" style="justify-content:space-between;">
+        <div style="min-width:220px;flex:1;"><label for="examSel" style="margin-top:0;">Sınav Seçimi</label><select id="examSel"></select></div>
+        <div class="row">
+          <button id="backAdminBtn" class="sec hidden" type="button">← Yönetici Paneline Dön</button>
+          <button id="pdfBtn" type="button">📄 PDF İndir</button>
+          <button id="logoutBtn" class="sec" type="button">Çıkış</button>
+        </div>
+      </div>
+      <div id="karneArea"></div>
+    </div>
+
+    <!-- Öğretmen Sınav Seçim Ekranı (Seçildiğinde Doğrudan Aynı Sekmede Tam Ekran Açar) -->
+    <div id="teacherDash" class="hidden">
+      <div class="card login" style="max-width:480px;">
+        <h2>Öğretmen Sınav Seçimi</h2>
+        <p class="sub">Görüntülemek istediğiniz sınavı seçtiğinizde genel analiz sayfası doğrudan tam ekran olarak açılır.</p>
+        <label for="teacherExamSel">Yayınlanan Sınavlar</label>
+        <select id="teacherExamSel"></select>
+        <div id="teacherLoadMsg" class="sub" style="margin-top:8px;"></div>
+        <div class="row" style="margin-top:14px;">
+          <button id="backAdminFromTeacherBtn" class="sec hidden" type="button">← Yönetici Paneline Dön</button>
+          <button id="teacherLogoutBtn" class="danger" type="button">Çıkış</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- YÖNETİCİ GÖRÜNÜMÜ -->
+  <section id="adminView" class="hidden">
+    <div class="card login" id="adminLogin">
+      <h2>Yönetici Girişi</h2>
+      <p class="sub">Yetkili öğretmen e-posta ve şifresi ile oturum açın.</p>
+      <form id="adminForm">
+        <label for="admMail">E-posta</label>
+        <input id="admMail" type="email" required autocomplete="username">
+        <label for="admPw">Şifre</label>
+        <input id="admPw" type="password" required autocomplete="current-password">
+        <div class="row" style="margin-top:14px;"><button type="submit" id="admBtn" style="width:100%;">Giriş Yap</button></div>
+        <div id="admErr" class="err hidden"></div>
+      </form>
+    </div>
+
+    <div id="adminWork" class="hidden">
+      <div class="card row" style="justify-content:space-between;">
+        <div>
+          <b id="admWho" style="color:var(--primary2);"></b>
+          <div class="sub" style="margin:0;">Güvenli Yönetici Oturumu • GitHub Public Uyumlu (Sıfır-Bilgi Şifreleme)</div>
+        </div>
+        <div class="row">
+          <button class="sec sm" id="refreshAllBtn" type="button">↻ Verileri Yenile</button>
+          <button class="danger sm" id="admOut" type="button">Çıkış</button>
+        </div>
+      </div>
+
+      <div class="kpis4">
+        <div class="statbox"><span>Kayıtlı Öğrenci</span><b id="stTotalStu">0</b></div>
+        <div class="statbox"><span>Yayınlanan Sınav</span><b id="stTotalExam">0</b></div>
+        <div class="statbox"><span>Aktif Sınıf Sayısı</span><b id="stTotalCls">0</b></div>
+        <div class="statbox"><span>Öğretmen Genel Şifresi</span><b id="stTeacherPwBadge" style="font-size:15px;color:var(--warn);">Ayarlanmadı</b></div>
+      </div>
+
+      <div class="tabs" id="adminTabs">
+        <button class="tabbtn active" data-tab="tabUpload" type="button">📤 Sınav Yükle &amp; Yayınla</button>
+        <button class="tabbtn" data-tab="tabStudents" type="button">👥 Öğrenci &amp; Şifre Rehberi</button>
+        <button class="tabbtn" data-tab="tabExams" type="button">📚 Yayınlanan Sınavlar</button>
+        <button class="tabbtn" data-tab="tabTools" type="button">👨‍🏫 Öğretmen Şifresi &amp; Güvenlik</button>
+      </div>
+
+      <!-- SEKME 1: SINAV YÜKLE & YAYINLA -->
+      <div id="tabUpload" class="tabpane">
+        <div class="card">
+          <h2>1 · Sınav Analiz Dosyasını Seçin</h2>
+          <p class="sub">Optik/Sınav analiz programından <b>"Bu Sınava Özel HTML İndir"</b> ile dışa aktardığınız dosyayı yükleyin.</p>
+          <input type="file" id="examFile" accept=".html,.htm">
+          <div id="fileMsg"></div>
+        </div>
+
+        <div class="card hidden" id="previewCard">
+          <h2>2 · Öğrenci Listesi ve Şifre Atama</h2>
+          <div class="row">
+            <div style="flex:2;min-width:200px;"><label>Sınav Başlığı</label><input id="examTitle"></div>
+            <div style="flex:1;min-width:150px;">
+              <label>Yeni Şifre Uzunluğu</label>
+              <select id="pwLen">
+                <option value="8">8 karakter (Hızlı giriş)</option>
+                <option value="10" selected>10 karakter (Önerilen)</option>
+                <option value="12">12 karakter (Maksimum)</option>
+              </select>
+            </div>
+            <div style="flex:1;min-width:160px;">
+              <label>Sınıf Filtresi (Önizleme)</label>
+              <select id="prevClsFilter"><option value="">Tüm Sınıflar</option></select>
+            </div>
+          </div>
+
+          <div class="hint">
+            <b>Akıllı Şifre Koruması &amp; Öğretmen Raporu:</b> Kayıtlı öğrencilerin mevcut şifreleri korunur. Ayrıca Öğretmen Genel Şifresi tanımlıysa, yüklediğiniz genel analiz HTML'inin tamamı da şifrelenerek öğretmen girişine otomatik eklenir.
+          </div>
+
+          <div class="row" style="justify-content:space-between;margin-top:12px;">
+            <p class="sub" id="countLine" style="margin:0;"></p>
+            <button class="sec sm" id="regenNewPwsBtn" type="button">🎲 Tüm Yeni Şifreleri Yeniden Üret</button>
+          </div>
+
+          <div class="scroll" style="max-height:420px;overflow:auto;margin-top:8px;border:1px solid var(--border);border-radius:10px;">
+            <table>
+              <thead><tr><th>No</th><th>Ad Soyad</th><th>Sınıf</th><th>Net</th><th>Şifre</th><th>İşlem</th><th>Durum</th></tr></thead>
+              <tbody id="prevBody"></tbody>
+            </table>
+          </div>
+
+          <div class="row" style="margin-top:14px;">
+            <button id="publishBtn" type="button">🚀 Şifreleyip Yayınla</button>
+            <button class="sec" id="csvBtn" type="button">⬇ Bu Sınavın Şifreleri (CSV)</button>
+            <button class="sec" id="cardsBtn" type="button">🖨 Şifre Kartlarını Yazdır</button>
+          </div>
+          <div id="pubMsg"></div>
+        </div>
+      </div>
+
+      <!-- SEKME 2: ÖĞRENCİ & ŞİFRE REHBERİ -->
+      <div id="tabStudents" class="tabpane hidden">
+        <div class="card">
+          <div class="row" style="justify-content:space-between;align-items:flex-start;">
+            <div>
+              <h2>Kayıtlı Öğrenci ve Şifre Rehberi</h2>
+              <p class="sub">Öğrencinin karnesini doğrudan açabilir, kişiye özel giriş bağlantısını kopyalayabilir, şifre değiştirebilir veya kart yazdırabilirsiniz.</p>
+            </div>
+            <div class="row">
+              <button class="sec sm" id="allCsvBtn" type="button">⬇ Tüm Rehberi İndir (CSV)</button>
+              <button class="sec sm" id="allCardsBtn" type="button">🖨 Filtrelenen Kartları Yazdır</button>
+            </div>
+          </div>
+
+          <div class="row" style="margin-bottom:12px;">
+            <div style="flex:2;min-width:200px;"><input id="stuSearch" type="search" placeholder="Öğrenci adı, okul no veya şifre ara..."></div>
+            <div style="flex:1;min-width:140px;"><select id="stuClsFilter"><option value="">Tüm Sınıflar</option></select></div>
+          </div>
+
+          <div class="scroll" style="max-height:480px;overflow:auto;border:1px solid var(--border);border-radius:10px;">
+            <table>
+              <thead><tr><th>Okul No</th><th>Ad Soyad</th><th>Sınıf</th><th>Mevcut Şifre</th><th>Yönetici İşlemleri</th></tr></thead>
+              <tbody id="allStuBody"><tr><td colspan="5" class="sub">Yükleniyor...</td></tr></tbody>
+            </table>
+          </div>
+          <div id="stuActionMsg"></div>
+        </div>
+      </div>
+
+      <!-- SEKME 3: YAYINLANAN SINAVLAR -->
+      <div id="tabExams" class="tabpane hidden">
+        <div class="card">
+          <h2>Yayınlanan Sınavlar</h2>
+          <p class="sub">Yayınlanan sınavların başlığını düzenleyebilir veya sınavı hem öğrenci hem öğretmen hesaplarından kalıcı olarak kaldırabilirsiniz.</p>
+          <div class="scroll" style="border:1px solid var(--border);border-radius:10px;">
+            <table>
+              <thead><tr><th>Sınav Başlığı</th><th>Yayın Tarihi</th><th>Katılımcı</th><th>İşlemler</th></tr></thead>
+              <tbody id="examList"><tr><td colspan="4" class="sub">Yükleniyor…</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- SEKME 4: ÖĞRETMEN ŞİFRESİ, ÜRETİCİ & GÜVENLİK -->
+      <div id="tabTools" class="tabpane hidden">
+        <div class="card">
+          <h2>👨‍🏫 Öğretmen Genel Analiz Şifresi (Tam HTML Görünümü)</h2>
+          <p class="sub">Öğretmenler ana giriş ekranına bu şifreyi girdiğinde (veya özel öğretmen linkini açtığında), yayınlanan sınavlar listelenir ve seçilen sınav tam sayfa olarak açılır.</p>
+          <div class="row">
+            <div style="flex:2;min-width:210px;">
+              <label>Öğretmen Giriş Şifresi (En az 8 karakter)</label>
+              <input id="teacherPwInput" class="pwcell" placeholder="ör. OGRET-786KAL">
+            </div>
+            <div style="align-self:flex-end;"><button class="sec" id="genTeacherPwBtn" type="button">🎲 Rastgele Üret</button></div>
+            <div style="align-self:flex-end;"><button id="saveTeacherPwBtn" type="button">💾 Şifreyi Kaydet</button></div>
+          </div>
+          <div class="row" style="margin-top:10px;">
+            <button class="sec sm" id="copyTeacherPwBtn" type="button">📋 Şifreyi Kopyala</button>
+            <button class="sec sm" id="copyTeacherLinkBtn" type="button">🔗 Öğretmen Özel Linkini Kopyala</button>
+            <button class="sec sm" id="previewTeacherScreenBtn" type="button">👁️ Öğretmen Ekranını Önizle</button>
+          </div>
+          <div id="teacherPwMsg"></div>
+        </div>
+
+        <div class="card">
+          <h2>🎲 Hızlı Rastgele Şifre Üretici</h2>
+          <p class="sub">Okunabilirliği yüksek (0/O, 1/I/L gibi karışan karakterler çıkarılmış) tekil veya toplu şifreler üretin.</p>
+          <div class="row">
+            <div style="width:130px;"><label>Uzunluk</label><select id="genToolLen"><option value="8">8 Karakter</option><option value="10" selected>10 Karakter</option><option value="12">12 Karakter</option><option value="16">16 Karakter</option></select></div>
+            <div style="width:130px;"><label>Adet</label><input id="genToolCount" type="number" min="1" max="100" value="5"></div>
+            <div style="align-self:flex-end;"><button id="runGenTool" type="button">Şifre Üret</button></div>
+            <div style="align-self:flex-end;"><button class="sec" id="copyGenTool" type="button">Tümünü Kopyala</button></div>
+          </div>
+          <pre id="genToolOut" style="margin-top:12px;min-height:60px;">Üretilen şifreler burada görünecek...</pre>
+        </div>
+
+        <div class="card">
+          <h2>💾 Veritabanı Yedekleme (JSON)</h2>
+          <p class="sub">Tüm şifrelenmiş öğrenci/öğretmen kayıtlarını ve yönetici indeksini bilgisayarınıza yedekleyin.</p>
+          <div class="row">
+            <button class="sec" id="backupDbBtn" type="button">⬇ Tam Veritabanı Yedeği İndir (.json)</button>
+          </div>
+          <div id="backupMsg"></div>
+        </div>
+
+        <div class="card">
+          <h2>🔒 Firebase Güvenlik Kuralları (GitHub Public Koruması)</h2>
+          <p class="sub">Bu HTML dosyası GitHub'da herkese açık (Public) olsa bile veritabanı yalnızca aşağıdaki kurallarla korunur. Firebase Konsolu → Realtime Database → <b>Kurallar</b> sekmesine yapıştırın ve <code>YONETICI_E_POSTASI</code> kısmını kendi e-postanızla değiştirin.</p>
+          <pre id="rulesPre"></pre>
+          <div class="row"><button class="sec" id="copyRules" type="button">Kuralları Kopyala</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<div id="printCards"></div>
+
+<script>
+/* ============ Temel Seçici ============ */
+const $ = (id) => document.getElementById(id);
+
+/* ============ Firebase Yapılandırması ============ */
+const firebaseConfig = {
+  apiKey: "AIzaSyClZ7PRns1xh0JCx3nzGNwth-krLqEEJ40",
+  authDomain: "sinavsonuclari-786.firebaseapp.com",
+  databaseURL: "https://sinavsonuclari-786-default-rtdb.firebaseio.com",
+  projectId: "sinavsonuclari-786",
+  storageBucket: "sinavsonuclari-786.firebasestorage.app",
+  messagingSenderId: "984379600603",
+  appId: "1:984379600603:web:d7898eb24b971ad502a6fe",
+  measurementId: "G-RFKY0YGQKK"
+};
+firebase.initializeApp(firebaseConfig);
+const auth = firebase.auth();
+const db = firebase.database();
+
+const ITER = 150000;
+const enc = new TextEncoder(), dec = new TextDecoder();
+const PW_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const RULES = {
+  rules: {
+    ".read": false,
+    ".write": false,
+    students: {
+      ".read": false,
+      "$sid": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email == 'YONETICI_E_POSTASI'"
+      }
+    },
+    teachers: {
+      ".read": false,
+      "$tid": {
+        ".read": true,
+        ".write": "auth != null && auth.token.email == 'YONETICI_E_POSTASI'"
+      }
+    },
+    admin: {
+      ".read": "auth != null && auth.token.email == 'YONETICI_E_POSTASI'",
+      ".write": "auth != null && auth.token.email == 'YONETICI_E_POSTASI'"
+    }
+  }
+};
+const POEM = `<div class="poem"><div class="p1">Lâyemut değilsin, başıboş değilsin, bir vazifen var. Gururu bırak, seni Yaratanı düşün, kabre gideceğini bil, öyle hazırlan.</div><div class="p2">“Hiç düşündün mü niçindir yaşamak?<br>Bir görev yapmak içindir yaşamak.<br>Er kişiysen görevin neyse, başar.<br>Zevke, eğlenceye hayvan da koşar.”</div></div>`;
+
+const safeNo = (no) => String(no).trim().replace(/[.#$\[\]\/]/g, '_');
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmt = (v) => { const r = Math.round((Number(v) + Number.EPSILON) * 100) / 100; return (Object.is(r, -0) ? 0 : r).toFixed(2); };
+const b64 = (u8) => { let s = ''; u8.forEach(b => s += String.fromCharCode(b)); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = (u8) => Array.from(u8).map(b => b.toString(16).padStart(2, '0')).join('');
+
+/* ============ Kriptografi & Özel Bağlantı Yardımcıları ============ */
+function normPw(p) { return String(p || '').toUpperCase().replace(/[\s\-]/g, ''); }
+function showPw(p) { return p.length > 5 ? p.slice(0, 5) + '-' + p.slice(5) : p; }
+function getBasePortalUrl() {
+  return location.origin + location.pathname + location.search;
+}
+function buildStudentLink(pw) {
+  const clean = normPw(pw);
+  return `${getBasePortalUrl()}#sifre=${encodeURIComponent(showPw(clean))}`;
+}
+function extractTokenFromHash(h) {
+  const raw = String(h || '').replace(/^#/, '');
+  if (!raw) return null;
+  if (raw === 'yonetici') return { mode: 'admin' };
+  const params = new URLSearchParams(raw);
+  const sifre = params.get('sifre');
+  if (sifre && normPw(sifre).length >= 8) {
+    return { mode: 'portal', pw: normPw(sifre) };
+  }
+  return null;
+}
+function clearSensitiveHash() {
+  history.replaceState(null, '', getBasePortalUrl());
+}
+async function copyTextSafe(text) {
+  if (navigator.clipboard && window.isSecureContext) {
+    await navigator.clipboard.writeText(text);
+    return;
+  }
+  const ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  document.execCommand('copy');
+  ta.remove();
+}
+
+function genPw(len) {
+  let out = '';
+  const lim = 256 - (256 % PW_ALPHABET.length);
+  while (out.length < len) {
+    const buf = crypto.getRandomValues(new Uint8Array(len * 2));
+    for (const b of buf) { if (b < lim && out.length < len) out += PW_ALPHABET[b % PW_ALPHABET.length]; }
+  }
+  return out;
+}
+async function derive(password) {
+  const km = await crypto.subtle.importKey('raw', enc.encode(normPw(password)), 'PBKDF2', false, ['deriveBits']);
+  const bits = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode('kalecik-karne-v2'), iterations: ITER, hash: 'SHA-256' }, km, 512));
+  const key = await crypto.subtle.importKey('raw', bits.slice(32, 64), 'AES-GCM', false, ['encrypt', 'decrypt']);
+  return { id: hex(bits.slice(0, 32)), key };
+}
+async function encJson(key, obj) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(obj))));
+  return { iv: b64(iv), ct: b64(ct) };
+}
+async function decJson(key, blob) {
+  const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(blob.iv) }, key, unb64(blob.ct));
+  return JSON.parse(dec.decode(pt));
+}
+
+/* ============ Sekme / Mod Yönetimi ============ */
+let handlingHash = false;
+function setMode(admin, keepHash = false) {
+  $('studentView').classList.toggle('hidden', admin);
+  $('adminView').classList.toggle('hidden', !admin);
+  if (admin && !keepHash) {
+    location.hash = '#yonetici';
+  }
+}
+
+async function handleHashNavigation() {
+  if (handlingHash) return;
+  handlingHash = true;
+  try {
+    const parsed = extractTokenFromHash(location.hash);
+    if (!parsed) {
+      setMode(false, true);
+      return;
+    }
+    if (parsed.mode === 'admin') {
+      setMode(true, true);
+      return;
+    }
+    if (parsed.mode === 'portal') {
+      setMode(false, true);
+      $('stuPw').value = showPw(parsed.pw);
+      const err = $('loginErr');
+      err.classList.add('hidden');
+      const btn = $('loginBtn');
+      btn.disabled = true;
+      btn.textContent = 'Bağlantı doğrulanıyor…';
+      try {
+        await openPortalByPassword(parsed.pw, false);
+        clearSensitiveHash();
+      } catch (x) {
+        clearSensitiveHash();
+        err.textContent = x.message === 'empty'
+          ? 'Bu şifreye ait henüz yayınlanmış bir sınav bulunmuyor.'
+          : 'Bağlantı şifresi geçersiz. Şifrenizi manuel girin.';
+        err.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Giriş Yap ve Görüntüle';
+      }
+    }
+  } finally {
+    handlingHash = false;
+  }
+}
+
+(function modeInit() {
+  handleHashNavigation();
+  window.addEventListener('hashchange', handleHashNavigation);
+  let taps = 0, t = null;
+  $('logo').addEventListener('click', () => {
+    taps++;
+    clearTimeout(t);
+    t = setTimeout(() => { taps = 0; }, 4000);
+    if (taps >= 9) {
+      taps = 0;
+      setMode(true);
+    }
+  });
+  const v = $('logoVideo');
+  v.addEventListener('loadeddata', () => { v.previousSibling && (v.parentNode.firstChild.nodeValue = ''); });
+  v.addEventListener('error', () => v.remove());
+  $('bism').addEventListener('error', () => $('bism').remove());
+  ['touchstart', 'click'].forEach(ev => window.addEventListener(ev, () => { const p = v.play && v.play(); if (p && p.catch) p.catch(() => {}); }, { once: true, passive: true }));
+})();
+
+$('adminTabs').addEventListener('click', (e) => {
+  const btn = e.target.closest('.tabbtn');
+  if (!btn) return;
+  const target = btn.getAttribute('data-tab');
+  document.querySelectorAll('.tabbtn').forEach(b => b.classList.toggle('active', b === btn));
+  document.querySelectorAll('.tabpane').forEach(p => p.classList.toggle('hidden', p.id !== target));
+});
+
+/* ============ ORTAK GİRİŞ MOTORU (ÖĞRENCİ + ÖĞRETMEN) ============ */
+let myExams = [], me = null, idleTimer = null, failCount = 0, lockUntil = 0, isAdminPreview = false;
+let teacherSessionKey = null, teacherExamMetas = [], teacherRawMap = {}, teacherHtmlCache = {};
+
+function resetIdle() {
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    if (me) logoutStudent();
+    if (teacherSessionKey) logoutTeacher();
+  }, 15 * 60 * 1000);
+}
+['click', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { if (me || teacherSessionKey) resetIdle(); }, { passive: true }));
+
+async function openPortalByPassword(pw, adminPreviewMode = false) {
+  const clean = normPw(pw);
+  if (clean.length < 8) throw new Error('bad');
+  const { id, key } = await derive(clean);
+
+  // 1. Öğrenci kaydını kontrol et
+  const stuSnap = await db.ref('students/' + id).once('value');
+  if (stuSnap.exists()) {
+    const val = stuSnap.val();
+    me = await decJson(key, val.p);
+    const exams = [];
+    for (const k of Object.keys(val.e || {})) {
+      try { exams.push(await decJson(key, val.e[k])); } catch (x) {}
+    }
+    exams.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if (!exams.length) { me = null; throw new Error('empty'); }
+    myExams = exams; failCount = 0; isAdminPreview = adminPreviewMode;
+    $('examSel').innerHTML = exams.map((x, i) => `<option value="${i}">${esc(x.title)} (${esc(x.date)})</option>`).join('');
+    $('backAdminBtn').classList.toggle('hidden', !adminPreviewMode);
+    setMode(false, true);
+    $('loginBox').classList.add('hidden');
+    $('teacherDash').classList.add('hidden');
+    $('dash').classList.remove('hidden');
+    $('stuPw').value = '';
+    renderKarne();
+    resetIdle();
+    return 'student';
+  }
+
+  // 2. Öğretmen genel rapor kaydını kontrol et -> Sınav seçim ekranını açar
+  const tchSnap = await db.ref('teachers/' + id).once('value');
+  if (tchSnap.exists()) {
+    const val = tchSnap.val();
+    const examsNode = val.exams || {};
+    const metas = [];
+    for (const k of Object.keys(examsNode)) {
+      try {
+        const m = await decJson(key, examsNode[k].meta);
+        metas.push({ examId: k, ...m });
+      } catch (x) {}
+    }
+    metas.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+    if (!metas.length) throw new Error('empty');
+
+    teacherSessionKey = key;
+    teacherExamMetas = metas;
+    teacherRawMap = examsNode;
+    teacherHtmlCache = {};
+    failCount = 0;
+    isAdminPreview = adminPreviewMode;
+
+    $('teacherExamSel').innerHTML =
+      '<option value="" selected disabled>Açmak istediğiniz sınavı seçin...</option>' +
+      metas.map((m, i) => `<option value="${i}">${esc(m.title)} (${esc(m.date)})</option>`).join('');
+    $('teacherLoadMsg').textContent = '';
+    $('backAdminFromTeacherBtn').classList.toggle('hidden', !adminPreviewMode);
+    setMode(false, true);
+    $('loginBox').classList.add('hidden');
+    $('dash').classList.add('hidden');
+    $('teacherDash').classList.remove('hidden');
+    $('stuPw').value = '';
+    resetIdle();
+    return 'teacher';
+  }
+
+  throw new Error('bad');
+}
+
+$('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('loginErr'); err.classList.add('hidden');
+  const wait = lockUntil - Date.now();
+  if (wait > 0) { err.textContent = `Çok fazla hatalı deneme. ${Math.ceil(wait / 1000)} sn sonra tekrar deneyin.`; err.classList.remove('hidden'); return; }
+  const btn = $('loginBtn'); btn.disabled = true; btn.textContent = 'Kontrol ediliyor…';
+  try {
+    await openPortalByPassword($('stuPw').value, false);
+    clearSensitiveHash();
+  } catch (x) {
+    failCount++; if (failCount >= 3) lockUntil = Date.now() + Math.min(60000, 2000 * Math.pow(2, failCount - 3));
+    err.textContent = x.message === 'empty' ? 'Henüz yayınlanmış bir sınav bulunmuyor.' : 'Şifre hatalı.';
+    err.classList.remove('hidden');
+  } finally { btn.disabled = false; btn.textContent = 'Giriş Yap ve Görüntüle'; }
+});
+
+/* ============ ÖĞRETMEN GENEL HTML YÖNLENDİRİCİ (POP-UP YOK, AYNI SEKMEDE TAM EKRAN) ============ */
+async function goToTeacherExam() {
+  const rawVal = $('teacherExamSel').value;
+  if (rawVal === '' || !teacherSessionKey) return;
+  const meta = teacherExamMetas[Number(rawVal)];
+  if (!meta) return;
+
+  const msg = $('teacherLoadMsg');
+  msg.textContent = 'Sınav analizi hazırlanıyor ve açılıyor…';
+  try {
+    const id = meta.examId;
+    if (!teacherHtmlCache[id]) {
+      const encBlob = teacherRawMap[id]?.html;
+      if (!encBlob) return;
+      teacherHtmlCache[id] = await decJson(teacherSessionKey, encBlob);
+    }
+    const blobUrl = URL.createObjectURL(new Blob([teacherHtmlCache[id]], { type: 'text/html;charset=utf-8' }));
+    window.location.href = blobUrl;
+  } catch (x) {
+    msg.textContent = 'Sınav açılamadı: ' + x.message;
+  }
+}
+
+$('teacherExamSel').addEventListener('change', goToTeacherExam);
+
+function logoutTeacher() {
+  teacherSessionKey = null;
+  teacherExamMetas = [];
+  teacherRawMap = {};
+  teacherHtmlCache = {};
+  isAdminPreview = false;
+  clearTimeout(idleTimer);
+  $('teacherLoadMsg').textContent = '';
+  $('teacherDash').classList.add('hidden');
+  $('loginBox').classList.remove('hidden');
+  $('stuPw').value = '';
+}
+
+$('teacherLogoutBtn').addEventListener('click', logoutTeacher);
+$('backAdminFromTeacherBtn').addEventListener('click', () => {
+  logoutTeacher();
+  setMode(true, false);
+});
+
+/* ============ ÖĞRENCİ KARNE GÖRÜNTÜLEYİCİ ============ */
+$('examSel').addEventListener('change', renderKarne);
+$('logoutBtn').addEventListener('click', logoutStudent);
+$('backAdminBtn').addEventListener('click', () => {
+  logoutStudent();
+  setMode(true, false);
+});
+
+function logoutStudent() {
+  me = null; myExams = []; isAdminPreview = false; clearTimeout(idleTimer);
+  $('karneArea').innerHTML = ''; $('dash').classList.add('hidden'); $('loginBox').classList.remove('hidden'); $('stuPw').value = '';
+}
+
+function ordTr(n) {
+  const num = parseInt(n, 10);
+  if (isNaN(num) || num <= 0) return String(n);
+  const m10 = num % 10, m100 = num % 100;
+  let suf = "'si";
+  if (m10 !== 0) { if (m10 === 3 || m10 === 4) suf = "'sü"; else if (m10 === 6) suf = "'sı"; else if (m10 === 9) suf = "'su"; }
+  else if (m100 === 10 || m100 === 30) suf = "'su";
+  else if (m100 === 40 || m100 === 60 || m100 === 90) suf = "'sı";
+  else if (m100 === 0) suf = (num % 1000 === 0) ? "'si" : "'sü";
+  return `${num}.${suf}`;
+}
+
+function renderKarne() {
+  const x = myExams[$('examSel').value]; if (!x) return;
+  const s = x.me, cls = x.cls;
+  const diff = s.net - cls.avgNet;
+  const act = s.act || x.subjects.reduce((a, b) => a + b.active, 0);
+  const pct = (a, b) => (b ? ((a / b) * 100).toFixed(1) : '0.0');
+  const subRows = x.subjects.map(u => {
+    const dd = u.net - u.avg;
+    return `<tr><td><b>${esc(u.name)}</b> (${u.tq ?? u.active})</td><td style="color:#15803d;font-weight:700;">${u.d}</td><td style="color:#b91c1c;font-weight:700;">${u.y}</td><td>${u.b}</td><td><b>${fmt(u.net)}</b></td><td>${fmt(u.avg)} (${dd >= 0 ? '+' : ''}${fmt(dd)})</td><td><b>Sınıf ${esc(ordTr(u.rank))}</b> (${u.rank}/${x.n})</td></tr>`;
+  }).join('');
+  const bars = x.subjects.map(u => {
+    const mq = Math.max(1, u.tq || u.active || 1);
+    const sp = Math.max(0, Math.min(100, (u.net / mq) * 100)), cp = Math.max(0, Math.min(100, (u.avg / mq) * 100));
+    return `<div class="brow"><div class="bn">${esc(u.name)}</div><div><div class="b1"><i style="width:${sp.toFixed(1)}%"></i></div><div class="b2"><i style="width:${cp.toFixed(1)}%"></i></div></div><div class="bv"><b>${fmt(u.net)}</b> / Ort: ${fmt(u.avg)}</div></div>`;
+  }).join('');
+  const outs = x.out || [];
+  const missing = outs.filter(o => o.df).sort((a, b) => a.p - b.p);
+  const missHtml = outs.length ? (missing.length
+    ? `<div class="miss"><h3 style="margin-top:0;border-color:#dc2626;color:#991b1b;">Tekrar Etmesi Gereken Eksik Kazanımlar (${missing.length} Kazanım)</h3>${missing.map(o => `<div class="mi"><div style="display:flex;justify-content:space-between;gap:8px;"><b>${esc(o.n)}</b><span class="tag ${o.p < 50 ? 't-bad' : 't-mid'}">%${o.p.toFixed(1)} (${o.d}/${o.a})</span></div><div style="margin-top:2px;">${[o.w.length ? `<span style="color:#b91c1c;font-weight:700;">Yanlış: ${o.w.map(esc).join(', ')}</span>` : '', o.bl.length ? `<span style="color:#92400e;font-weight:700;">Boş: ${o.bl.map(esc).join(', ')}</span>` : ''].filter(Boolean).join(' • ')}</div></div>`).join('')}</div>`
+    : `<div class="okb">🎉 Tebrikler! Tanımlı kazanımlarda yanlış veya boş bıraktığınız soru bulunmamaktadır (%100 Kazanım Başarısı).</div>`) : '';
+  const outRows = outs.map(o => {
+    const st = o.a === 0 ? 'İptal' : !o.df ? '<span class="tag t-ok">Tam Başarı</span>' : o.p < 50 ? '<span class="tag t-bad">Kritik Eksik</span>' : '<span class="tag t-mid">Tekrar Gerekli</span>';
+    return `<tr style="${o.p < 50 && o.a > 0 ? 'background:#fef2f2;' : ''}"><td><b>${esc(o.n)}</b></td><td>${esc(o.qt)}</td><td style="color:#15803d;font-weight:700;">${o.d}</td><td style="color:#b91c1c;font-weight:700;">${o.y}</td><td>${o.b}</td><td><b>%${o.p.toFixed(1)}</b></td><td>${o.c === null ? '—' : '%' + o.c.toFixed(1)}</td><td>${st}</td></tr>`;
+  }).join('');
+  const present = x.q.filter(q => q.st !== 'not_present');
+  const stText = (q) => q.st === 'correct' ? ['Doğru', 't-ok'] : q.st === 'forced_correct' ? ['Doğru*', 't-ok'] : q.st === 'double' ? ['Çift İş. (Y)', 't-bad'] : q.st === 'wrong' ? ['Yanlış', 't-bad'] : q.st === 'cancelled' ? ['İptal', 't-mid'] : ['Boş', 't-mid'];
+  const mid = Math.ceil(present.length / 2);
+  const qTable = (arr) => `<table class="cmp"><thead><tr><th>Soru</th><th>Ders</th><th>Cevap</th><th>Anah.</th><th>Durum</th></tr></thead><tbody>${arr.map(q => { const t = stText(q); return `<tr><td><b>${esc(q.label)}</b></td><td>${esc(q.sub)}</td><td>${esc(q.ans || '—')}</td><td>${esc(q.key || '-')}</td><td><span class="tag ${t[1]}">${t[0]}</span></td></tr>`; }).join('')}</tbody></table>`;
+
+  $('karneArea').innerHTML = `
+    <div class="karneHeadBanner">
+      <div>
+        <h2>${esc(me.name)}</h2>
+        <div class="meta">Okul No: <b>${esc(me.no)}</b> • Sınıf: <b>${esc(me.className)}</b> • Sınav: <b>${esc(x.title)}</b> • ${esc(x.date)}</div>
+      </div>
+      <div style="text-align:right;color:#1d4f96;font-weight:800;font-size:13.5px;">Kalecik Anadolu Lisesi<div style="font-weight:600;font-size:11.5px;color:#64748b;">${esc(x.ruleLabel || '')}</div></div>
+    </div>
+    <div class="kpis5">
+      <div class="k"><span>Toplam Net</span><b style="color:#1d4ed8;">${fmt(s.net)}</b><span>Ort. Fark: ${diff >= 0 ? '+' : ''}${fmt(diff)}</span></div>
+      <div class="k"><span>Genel Sıralama</span><b>${s.rank} / ${x.n}</b><span>Sınıf Ort: ${fmt(cls.avgNet)}</span></div>
+      <div class="k"><span>Doğru</span><b style="color:#15803d;">${s.D}</b><span>%${pct(s.D, act)} isabet</span></div>
+      <div class="k"><span>Yanlış</span><b style="color:#b91c1c;">${s.Y}</b><span>${s.dbl || 0} çift işaretleme</span></div>
+      <div class="k"><span>Boş</span><b style="color:#92400e;">${s.B}</b><span>${act} aktif soru</span></div>
+    </div>
+    <h3>Ders Bazlı Performans ve Sınıf İçi Sıralama</h3>
+    <div class="scroll"><table><thead><tr><th>Ders</th><th>Doğru</th><th>Yanlış</th><th>Boş</th><th>Net</th><th>Sınıf Ort. (Fark)</th><th>Sınıf İçi Sıra</th></tr></thead><tbody>${subRows}</tbody></table></div>
+    <div class="bbox"><h3 style="margin-top:0;">Öğrenci Başarısı (Mavi) vs Sınıf Ortalaması (Gri)</h3>${bars}</div>
+    ${missHtml}
+    ${outRows ? `<h3>Bireysel Kazanım Karnesi (${outs.length} Kazanım)</h3><div class="scroll"><table><thead><tr><th>Kazanım</th><th>Sorular</th><th>Doğru</th><th>Yanlış</th><th>Boş</th><th>Başarı (%)</th><th>Sınıf Ort.</th><th>Durum</th></tr></thead><tbody>${outRows}</tbody></table></div>` : ''}
+    <div class="ansKeySection">
+      <h3 style="margin-top:0;">Soru Bazlı Detaylı Kontrol Listesi (Cevap Anahtarı)</h3>
+      <div class="twocol"><div class="scroll">${qTable(present.slice(0, mid))}</div><div class="scroll">${qTable(present.slice(mid))}</div></div>
+    </div>
+    ${POEM}`;
+}
+
+$('pdfBtn').addEventListener('click', () => {
+  const x = myExams[$('examSel').value];
+  if (!x || typeof html2pdf === 'undefined') { alert('PDF aracı yüklenemedi; sayfayı yenileyin.'); return; }
+  html2pdf().set({
+    margin: 8,
+    filename: `Karne_${me.no}_${x.title.replace(/\s+/g, '_')}.pdf`,
+    image: { type: 'jpeg', quality: 0.95 },
+    html2canvas: { scale: 2, backgroundColor: '#ffffff', useCORS: true },
+    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+    pagebreak: { mode: ['css', 'legacy'], avoid: ['tr', '.q', '.poem', '.k'] }
+  }).from($('karneArea')).save();
+});
+
+/* ============ YÖNETİCİ PANELİ ============ */
+let pkg = null, rawExamHtml = '', rows = [], adminIdx = {}, adminExams = {}, teacherCfg = null, adminUser = null;
+$('rulesPre').textContent = JSON.stringify(RULES, null, 2);
+$('copyRules').addEventListener('click', async () => {
+  try { await copyTextSafe(JSON.stringify(RULES, null, 2)); $('copyRules').textContent = 'Kopyalandı ✓'; }
+  catch (e) { alert('Kopyalanamadı; metni elle seçin.'); }
+});
+
+function requireAdminAuth(msgEl) {
+  if (!auth.currentUser || !auth.currentUser.email) {
+    if (msgEl) {
+      msgEl.innerHTML = '<div class="err">Şifre ve yayınlama işlemleri yalnızca e-posta ile yönetici girişi yapıldığında kullanılabilir.</div>';
+    }
+    setMode(true);
+    return false;
+  }
+  return true;
+}
+
+auth.onAuthStateChanged(async (u) => {
+  adminUser = u;
+  $('adminLogin').classList.toggle('hidden', !!u);
+  $('adminWork').classList.toggle('hidden', !u);
+  if (u) { $('admWho').textContent = u.email; await loadAdminData(); }
+});
+
+$('adminForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); const err = $('admErr'); err.classList.add('hidden'); $('admBtn').disabled = true;
+  try {
+    await auth.signInWithEmailAndPassword($('admMail').value.trim(), $('admPw').value);
+    $('admPw').value = '';
+    clearSensitiveHash();
+  } catch (x) {
+    err.textContent = 'Giriş başarısız: e-posta veya şifre hatalı.';
+    err.classList.remove('hidden');
+  } finally { $('admBtn').disabled = false; }
+});
+
+$('admOut').addEventListener('click', () => {
+  auth.signOut(); pkg = null; rawExamHtml = ''; rows = []; $('previewCard').classList.add('hidden');
+});
+$('refreshAllBtn').addEventListener('click', loadAdminData);
+
+async function loadAdminData() {
+  try {
+    const [i, e, t] = await Promise.all([
+      db.ref('admin/idx').once('value'),
+      db.ref('admin/exams').once('value'),
+      db.ref('admin/teacherCfg').once('value')
+    ]);
+    adminIdx = i.val() || {};
+    adminExams = e.val() || {};
+    teacherCfg = t.val() || null;
+    updateDashboardStats();
+    renderTeacherCfgUI();
+    renderExamList(adminExams);
+    populateStudentDirectory();
+  } catch (x) {
+    $('examList').innerHTML = `<tr><td colspan="4"><div class="err">Veri okunamadı: ${esc(x.message)}. Güvenlik kurallarını ve yönetici e-postasını kontrol edin.</div></td></tr>`;
+  }
+}
+
+function updateDashboardStats() {
+  const stuList = Object.values(adminIdx);
+  const classes = new Set(stuList.map(s => s.cls).filter(Boolean));
+  $('stTotalStu').textContent = stuList.length;
+  $('stTotalExam').textContent = Object.keys(adminExams).length;
+  $('stTotalCls').textContent = classes.size;
+  $('stTeacherPwBadge').textContent = teacherCfg?.pw ? showPw(normPw(teacherCfg.pw)) : 'Ayarlanmadı';
+}
+
+/* --- ÖĞRETMEN GENEL ŞİFRE YÖNETİMİ --- */
+function renderTeacherCfgUI() {
+  if (teacherCfg?.pw) {
+    $('teacherPwInput').value = showPw(normPw(teacherCfg.pw));
+  } else {
+    $('teacherPwInput').value = '';
+  }
+}
+
+$('genTeacherPwBtn').addEventListener('click', () => {
+  if (!requireAdminAuth($('teacherPwMsg'))) return;
+  const used = takenSet(-1);
+  let p;
+  do { p = genPw(10); } while (used.has(p));
+  $('teacherPwInput').value = showPw(p);
+});
+
+$('saveTeacherPwBtn').addEventListener('click', async () => {
+  const msg = $('teacherPwMsg');
+  if (!requireAdminAuth(msg)) return;
+  const raw = $('teacherPwInput').value;
+  const clean = normPw(raw);
+  if (clean.length < 8) {
+    msg.innerHTML = '<div class="err">Öğretmen şifresi en az 8 karakter olmalıdır.</div>';
+    return;
+  }
+  if (takenSet(-1).has(clean)) {
+    msg.innerHTML = '<div class="err">Bu şifre bir öğrencide kullanılıyor. Farklı bir şifre seçin.</div>';
+    return;
+  }
+  msg.innerHTML = '<div class="hint">Öğretmen şifresi kaydediliyor ve mevcut genel sınavlar güncelleniyor...</div>';
+  try {
+    const newDerived = await derive(clean);
+    const upd = {};
+    if (teacherCfg && teacherCfg.pw && normPw(teacherCfg.pw) !== clean) {
+      const oldDerived = await derive(teacherCfg.pw);
+      const oldSnap = await db.ref(`teachers/${oldDerived.id}/exams`).once('value');
+      const oldExams = oldSnap.val();
+      if (oldExams) {
+        for (const [eid, obj] of Object.entries(oldExams)) {
+          try {
+            if (obj.meta) upd[`teachers/${newDerived.id}/exams/${eid}/meta`] = await encJson(newDerived.key, await decJson(oldDerived.key, obj.meta));
+            if (obj.html) upd[`teachers/${newDerived.id}/exams/${eid}/html`] = await encJson(newDerived.key, await decJson(oldDerived.key, obj.html));
+          } catch (x) {}
+        }
+      }
+      upd[`teachers/${oldDerived.id}`] = null;
+    }
+    upd['admin/teacherCfg'] = { pw: clean, id: newDerived.id, updatedAt: Date.now() };
+    await db.ref().update(upd);
+    await loadAdminData();
+    msg.innerHTML = `<div class="okbox">✔ Öğretmen şifresi kaydedildi: <b>${esc(showPw(clean))}</b> • Bundan sonra yayınlanan tüm sınavların genel HTML'i bu şifreyle açılacaktır.</div>`;
+  } catch (x) {
+    msg.innerHTML = `<div class="err">Kaydedilemedi: ${esc(x.message)}</div>`;
+  }
+});
+
+$('copyTeacherPwBtn').addEventListener('click', async () => {
+  const clean = normPw($('teacherPwInput').value);
+  if (!clean) return;
+  await copyTextSafe(showPw(clean));
+  $('copyTeacherPwBtn').textContent = '✓ Kopyalandı';
+  setTimeout(() => $('copyTeacherPwBtn').textContent = '📋 Şifreyi Kopyala', 1500);
+});
+
+$('copyTeacherLinkBtn').addEventListener('click', async () => {
+  const clean = normPw($('teacherPwInput').value);
+  if (!clean) return;
+  await copyTextSafe(buildStudentLink(clean));
+  $('copyTeacherLinkBtn').textContent = '✓ Link Kopyalandı';
+  setTimeout(() => $('copyTeacherLinkBtn').textContent = '🔗 Öğretmen Özel Linkini Kopyala', 1500);
+});
+
+$('previewTeacherScreenBtn').addEventListener('click', async () => {
+  const clean = normPw(teacherCfg?.pw || $('teacherPwInput').value);
+  if (!clean) { alert('Önce öğretmen şifresini kaydedin.'); return; }
+  try {
+    await openPortalByPassword(clean, true);
+  } catch (x) {
+    alert(x.message === 'empty'
+      ? 'Bu öğretmen şifresine tanımlı henüz yayınlanmış bir sınav HTML\'i bulunmuyor.'
+      : 'Öğretmen ekranı açılamadı: ' + x.message);
+  }
+});
+
+/* --- SEKME 3: YAYINLANAN SINAVLAR --- */
+function renderExamList(map) {
+  const list = Object.entries(map).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
+  $('examList').innerHTML = list.length ? list.map(([id, m]) => `
+    <tr>
+      <td><b>${esc(m.title)}</b></td>
+      <td>${esc(m.date)}</td>
+      <td>${m.count} öğrenci</td>
+      <td>
+        <div class="row" style="gap:6px;">
+          <button class="sec sm" data-rename="${esc(id)}" type="button">✏️ Adını Değiştir</button>
+          <button class="danger sm" data-del="${esc(id)}" type="button">🗑️ Sil</button>
+        </div>
+      </td>
+    </tr>`).join('') : '<tr><td colspan="4" class="sub">Henüz yayınlanmış sınav yok.</td></tr>';
+}
+
+$('examList').addEventListener('click', async (e) => {
+  const delId = e.target.getAttribute('data-del');
+  const renId = e.target.getAttribute('data-rename');
+
+  if (renId) {
+    if (!requireAdminAuth()) return;
+    const cur = adminExams[renId]?.title || '';
+    const next = prompt('Yeni sınav başlığını girin:', cur);
+    if (!next || next.trim() === cur) return;
+    try {
+      await db.ref(`admin/exams/${renId}/title`).set(next.trim());
+      await loadAdminData();
+    } catch (x) { alert('Güncellenemedi: ' + x.message); }
+    return;
+  }
+
+  if (delId) {
+    if (!requireAdminAuth()) return;
+    if (!confirm('Bu sınav tüm öğrenci ve öğretmen kayıtlarından silinecek. Onaylıyor musunuz?')) return;
+    e.target.disabled = true;
+    try {
+      const upd = {};
+      Object.values(adminIdx).forEach(r => { if (r.id) upd[`students/${r.id}/e/${delId}`] = null; });
+      if (teacherCfg?.id) upd[`teachers/${teacherCfg.id}/exams/${delId}`] = null;
+      upd[`admin/exams/${delId}`] = null;
+      await db.ref().update(upd);
+      await loadAdminData();
+    } catch (x) { alert('Silinemedi: ' + x.message); e.target.disabled = false; }
+  }
+});
+
+/* --- SEKME 2: ÖĞRENCİ & ŞİFRE REHBERİ --- */
+function populateStudentDirectory() {
+  const list = Object.entries(adminIdx).map(([no, v]) => ({ no, ...v }));
+  const classes = [...new Set(list.map(x => x.cls).filter(Boolean))].sort();
+  const sel = $('stuClsFilter');
+  const curCls = sel.value;
+  sel.innerHTML = '<option value="">Tüm Sınıflar</option>' + classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+  if (classes.includes(curCls)) sel.value = curCls;
+  renderStudentDirectory();
+}
+
+function getFilteredDirectory() {
+  const q = $('stuSearch').value.trim().toLowerCase();
+  const cls = $('stuClsFilter').value;
+  return Object.entries(adminIdx)
+    .map(([no, v]) => ({ no, ...v }))
+    .filter(s => {
+      if (cls && s.cls !== cls) return false;
+      if (!q) return true;
+      return String(s.no).toLowerCase().includes(q) ||
+             String(s.name || '').toLowerCase().includes(q) ||
+             String(s.pw || '').toLowerCase().includes(q);
+    })
+    .sort((a, b) => String(a.cls || '').localeCompare(String(b.cls || '')) || Number(a.no) - Number(b.no));
+}
+
+function renderStudentDirectory() {
+  const list = getFilteredDirectory();
+  $('allStuBody').innerHTML = list.length ? list.map(s => {
+    const cleanPw = normPw(s.pw);
+    const link = buildStudentLink(cleanPw);
+    return `
+      <tr>
+        <td><b>${esc(s.no)}</b></td>
+        <td>${esc(s.name)}</td>
+        <td>${esc(s.cls)}</td>
+        <td><span class="pwcell">${esc(showPw(cleanPw))}</span></td>
+        <td>
+          <div class="row" style="gap:6px;">
+            <button class="sec sm" data-prev-stu="${esc(cleanPw)}" type="button" title="Öğrenci Karnesini Doğrudan Aç">👁️ Karne</button>
+            <button class="sec sm" data-copy-link="${esc(link)}" type="button" title="Öğrenciye Özel Bağlantıyı Kopyala">🔗 Link</button>
+            <button class="sec sm" data-copy-pw="${esc(showPw(cleanPw))}" type="button" title="Şifreyi Kopyala">📋 Şifre</button>
+            <button class="sec sm" data-reset-stu="${esc(s.no)}" type="button" title="Yeni Şifre Ata">🔑 Değiştir</button>
+            <button class="danger sm" data-del-stu="${esc(s.no)}" type="button" title="Öğrenciyi Sil">✕</button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('') : '<tr><td colspan="5" class="sub">Eşleşen öğrenci kaydı bulunamadı.</td></tr>';
+}
+
+$('stuSearch').addEventListener('input', renderStudentDirectory);
+$('stuClsFilter').addEventListener('change', renderStudentDirectory);
+
+$('allStuBody').addEventListener('click', async (e) => {
+  const copyPw = e.target.getAttribute('data-copy-pw');
+  const copyLink = e.target.getAttribute('data-copy-link');
+  const prevPw = e.target.getAttribute('data-prev-stu');
+  const resetNo = e.target.getAttribute('data-reset-stu');
+  const delNo = e.target.getAttribute('data-del-stu');
+  const msg = $('stuActionMsg');
+
+  if (copyPw) {
+    await copyTextSafe(copyPw);
+    const orig = e.target.textContent;
+    e.target.textContent = '✓ Kopyalandı';
+    setTimeout(() => e.target.textContent = orig, 1500);
+    return;
+  }
+
+  if (copyLink) {
+    await copyTextSafe(copyLink);
+    const orig = e.target.textContent;
+    e.target.textContent = '✓ Link Kopyalandı';
+    setTimeout(() => e.target.textContent = orig, 1500);
+    return;
+  }
+
+  if (prevPw) {
+    const orig = e.target.textContent;
+    e.target.disabled = true;
+    e.target.textContent = 'Açılıyor…';
+    try {
+      await openPortalByPassword(prevPw, true);
+    } catch (x) {
+      alert(x.message === 'empty'
+        ? 'Bu öğrencinin henüz yayınlanmış bir sınav karnesi bulunmuyor.'
+        : 'Öğrenci karnesi açılamadı: ' + x.message);
+    } finally {
+      e.target.disabled = false;
+      e.target.textContent = orig;
+    }
+    return;
+  }
+
+  if (resetNo) {
+    if (!requireAdminAuth(msg)) return;
+    const stu = adminIdx[resetNo];
+    if (!stu) return;
+    const suggestion = showPw(genPw(10));
+    const input = prompt(`${stu.name} (${resetNo}) için yeni şifre girin (en az 8 karakter).\nRastgele öneri hazırlandı:`, suggestion);
+    if (!input) return;
+    const clean = normPw(input);
+    if (clean.length < 8) { alert('Şifre en az 8 karakter olmalıdır.'); return; }
+    if (Object.entries(adminIdx).some(([k, v]) => k !== resetNo && normPw(v.pw) === clean) || (teacherCfg && normPw(teacherCfg.pw) === clean)) {
+      alert('Bu şifre başka bir kayıtla çakışıyor!'); return;
+    }
+    msg.innerHTML = '<div class="hint">Şifre güncelleniyor ve geçmiş sınavlar yeniden şifreleniyor...</div>';
+    try {
+      const oldDerived = await derive(stu.pw);
+      const newDerived = await derive(clean);
+      const snap = await db.ref('students/' + oldDerived.id).once('value');
+      const val = snap.val();
+      const upd = {};
+      if (val) {
+        if (val.p) upd[`students/${newDerived.id}/p`] = await encJson(newDerived.key, await decJson(oldDerived.key, val.p));
+        if (val.e) {
+          for (const k of Object.keys(val.e)) {
+            upd[`students/${newDerived.id}/e/${k}`] = await encJson(newDerived.key, await decJson(oldDerived.key, val.e[k]));
+          }
+        }
+      }
+      upd[`students/${oldDerived.id}`] = null;
+      upd[`admin/idx/${resetNo}/pw`] = clean;
+      upd[`admin/idx/${resetNo}/id`] = newDerived.id;
+      await db.ref().update(upd);
+      await loadAdminData();
+      msg.innerHTML = `<div class="okbox">✔ ${esc(stu.name)} şifresi güncellendi: <b>${esc(showPw(clean))}</b> • Yeni özel bağlantı: <code>${esc(buildStudentLink(clean))}</code></div>`;
+    } catch (x) {
+      msg.innerHTML = `<div class="err">Şifre değiştirilemedi: ${esc(x.message)}</div>`;
+    }
+    return;
+  }
+
+  if (delNo) {
+    if (!requireAdminAuth(msg)) return;
+    const stu = adminIdx[delNo];
+    if (!stu || !confirm(`${stu.name} (${delNo}) sistemden ve tüm sınav kayıtlarından kalıcı olarak silinecek. Emin misiniz?`)) return;
+    try {
+      const upd = {};
+      if (stu.id) upd[`students/${stu.id}`] = null;
+      upd[`admin/idx/${delNo}`] = null;
+      await db.ref().update(upd);
+      await loadAdminData();
+      msg.innerHTML = `<div class="okbox">✔ Öğrenci kaydı silindi.</div>`;
+    } catch (x) {
+      msg.innerHTML = `<div class="err">Silinemedi: ${esc(x.message)}</div>`;
+    }
+  }
+});
+
+$('allCsvBtn').addEventListener('click', () => {
+  const list = getFilteredDirectory();
+  if (!list.length) return;
+  let csv = '\uFEFFOkul No;Ad Soyad;Sınıf;Şifre;Özel Link\n';
+  list.forEach(s => {
+    const clean = normPw(s.pw);
+    csv += `${s.no};"${String(s.name).replace(/"/g, '""')}";${s.cls};${showPw(clean)};${buildStudentLink(clean)}\n`;
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = 'Tum_Ogrenci_Sifre_Rehberi.csv';
+  a.click();
+});
+
+$('allCardsBtn').addEventListener('click', () => {
+  const list = getFilteredDirectory();
+  if (!list.length) return;
+  $('printCards').innerHTML = list.map(s => {
+    const clean = normPw(s.pw);
+    const link = buildStudentLink(clean);
+    return `
+      <div class="pcard">
+        <b>Kalecik Anadolu Lisesi — Karne Portalı</b><br>
+        ${esc(s.name)} (${esc(s.cls)}) • No: <b>${esc(s.no)}</b><br>
+        Şifre: <b style="font-family:monospace;font-size:13pt;">${esc(showPw(clean))}</b><br>
+        <small>Özel Link: ${esc(link)}</small>
+      </div>`;
+  }).join('');
+  window.print();
+});
+
+/* --- SEKME 1: SINAV YÜKLEME & ÖNİZLEME --- */
+function extractPreloaded(text) {
+  const doc = new DOMParser().parseFromString(text, 'text/html');
+  const sc = doc.getElementById('preloadedExamData');
+  if (!sc) return null;
+  const s = sc.textContent.trim().replace(/^window\.__PRELOADED_EXAM_DATA__\s*=\s*/, '').replace(/;\s*$/, '');
+  return JSON.parse(s);
+}
+
+$('examFile').addEventListener('change', async (ev) => {
+  const f = ev.target.files[0]; const msg = $('fileMsg'); msg.innerHTML = ''; if (!f) return;
+  try {
+    rawExamHtml = await f.text();
+    const data = extractPreloaded(rawExamHtml);
+    if (!data) throw new Error('Bu dosyada gömülü sınav verisi bulunamadı. Analiz programından "Bu Sınava Özel HTML İndir" ile alınmış bir dosya seçin.');
+    if (!data.portal) throw new Error('Bu dosya eski sürümden alınmış (portal paketi yok). Güncel analiz programında verileri yükleyip "Bu Sınava Özel HTML İndir" ile yeniden indirin.');
+    pkg = data.portal;
+    const seen = new Set(), dup = [];
+    pkg.students.forEach(s => { if (seen.has(s.no)) dup.push(s.no); seen.add(s.no); });
+    if (dup.length) throw new Error('Aynı okul numarası birden fazla öğrencide var: ' + dup.slice(0, 5).join(', ') + '. Numaralar benzersiz olmalı.');
+    $('examTitle').value = pkg.examName || f.name.replace(/\.html?$/i, '');
+    buildRows();
+    const classes = [...new Set(rows.map(r => r.s.className).filter(Boolean))].sort();
+    $('prevClsFilter').innerHTML = '<option value="">Tüm Sınıflar</option>' + classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join('');
+    renderPreview();
+    $('previewCard').classList.remove('hidden');
+    const tchInfo = teacherCfg?.pw
+      ? ` Öğretmen genel HTML'i de şifrelenerek yayınlanacak.`
+      : ` <b>Not:</b> Henüz Öğretmen Genel Şifresi ayarlanmamış ("Öğretmen Şifresi & Güvenlik" sekmesinden ekleyebilirsiniz).`;
+    msg.innerHTML = `<div class="okbox">✔ ${pkg.students.length} öğrenci okundu (${esc(pkg.classLabel)}).${tchInfo}</div>`;
+  } catch (x) {
+    pkg = null; rawExamHtml = ''; $('previewCard').classList.add('hidden');
+    msg.innerHTML = `<div class="err">${esc(x.message)}</div>`;
+  }
+});
+
+function takenSet(exceptIdx) {
+  const set = new Set();
+  if (teacherCfg?.pw) set.add(normPw(teacherCfg.pw));
+  rows.forEach((r, i) => { if (i !== exceptIdx && r.pw) set.add(normPw(r.pw)); });
+  const nos = new Set(rows.map(r => safeNo(r.no)));
+  Object.entries(adminIdx).forEach(([no, v]) => { if (!nos.has(no)) set.add(normPw(v.pw)); });
+  return set;
+}
+function isTaken(pw, idx) { return takenSet(idx).has(normPw(pw)); }
+function uniquePw(len) { const set = takenSet(-1); let p; do { p = genPw(len); } while (set.has(p)); return p; }
+
+function buildRows() {
+  const len = Number($('pwLen').value);
+  rows = pkg.students.map(s => {
+    const old = adminIdx[safeNo(s.no)];
+    return { s, no: s.no, pw: old ? normPw(old.pw) : null, oldPw: old ? normPw(old.pw) : null, existing: !!old };
+  });
+  rows.forEach(r => { if (!r.pw) r.pw = uniquePw(len); });
+}
+
+$('pwLen').addEventListener('change', () => {
+  if (!pkg) return;
+  rows.forEach(r => { if (!r.existing) r.pw = ''; });
+  rows.forEach(r => { if (!r.pw) r.pw = uniquePw(Number($('pwLen').value)); });
+  renderPreview();
+});
+
+$('regenNewPwsBtn').addEventListener('click', () => {
+  if (!pkg) return;
+  const len = Number($('pwLen').value);
+  rows.forEach(r => { if (!r.existing) r.pw = ''; });
+  rows.forEach(r => { if (!r.pw) r.pw = uniquePw(len); });
+  renderPreview();
+});
+
+$('prevClsFilter').addEventListener('change', renderPreview);
+
+function renderPreview() {
+  const clsFilter = $('prevClsFilter').value;
+  $('countLine').textContent = `${rows.length} öğrenci • ${rows.filter(r => r.existing).length} kayıtlı şifre korunuyor, ${rows.filter(r => !r.existing).length} yeni şifre üretildi.`;
+  $('prevBody').innerHTML = rows.map((r, i) => {
+    if (clsFilter && r.s.className !== clsFilter) return '';
+    return `
+      <tr>
+        <td>${esc(r.no)}</td>
+        <td>${esc(r.s.name)}</td>
+        <td>${esc(r.s.className)}</td>
+        <td><b>${fmt(r.s.net)}</b></td>
+        <td><input class="pwcell" data-i="${i}" value="${esc(showPw(normPw(r.pw)))}" style="padding:6px 8px;width:165px;"></td>
+        <td><button class="sec sm" data-regen="${i}" type="button" title="Bu öğrenciye yeni şifre üret">↻</button></td>
+        <td>${r.existing ? '<span class="tag t-ok">Kayıtlı</span>' : '<span class="tag t-mid">Yeni</span>'}</td>
+      </tr>`;
+  }).join('');
+}
+
+$('prevBody').addEventListener('click', (e) => {
+  const idx = e.target.getAttribute('data-regen');
+  if (idx === null) return;
+  const i = Number(idx);
+  rows[i].pw = uniquePw(Number($('pwLen').value));
+  renderPreview();
+});
+
+$('prevBody').addEventListener('change', (e) => {
+  const i = e.target.getAttribute('data-i'); if (i === null) return;
+  const v = normPw(e.target.value);
+  if (v.length < 8) {
+    alert('Şifre en az 8 karakter olmalıdır.');
+    e.target.value = showPw(normPw(rows[i].pw)); return;
+  }
+  if (isTaken(v, Number(i))) {
+    alert('Bu şifre başka bir öğrencide veya öğretmen girişinde kullanılıyor.');
+    e.target.value = showPw(normPw(rows[i].pw)); return;
+  }
+  rows[i].pw = v;
+});
+
+function csvDownload() {
+  const clsFilter = $('prevClsFilter').value;
+  const target = clsFilter ? rows.filter(r => r.s.className === clsFilter) : rows;
+  let csv = '\uFEFFOkul No;Ad Soyad;Sınıf;Net;Şifre;Özel Link\n';
+  target.forEach(r => {
+    const clean = normPw(r.pw);
+    csv += `${r.no};"${r.s.name.replace(/"/g, '""')}";${r.s.className};${fmt(r.s.net)};${showPw(clean)};${buildStudentLink(clean)}\n`;
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `Ogrenci_Sifreleri${clsFilter ? '_' + clsFilter : ''}.csv`;
+  a.click();
+}
+$('csvBtn').addEventListener('click', csvDownload);
+
+$('cardsBtn').addEventListener('click', () => {
+  const clsFilter = $('prevClsFilter').value;
+  const target = clsFilter ? rows.filter(r => r.s.className === clsFilter) : rows;
+  $('printCards').innerHTML = target.map(r => {
+    const clean = normPw(r.pw);
+    const link = buildStudentLink(clean);
+    return `
+      <div class="pcard">
+        <b>Kalecik Anadolu Lisesi — Karne Portalı</b><br>
+        ${esc(r.s.name)} (${esc(r.s.className)}) • No: <b>${esc(r.no)}</b><br>
+        Şifre: <b style="font-family:monospace;font-size:13pt;">${esc(showPw(clean))}</b><br>
+        <small>Özel Link: ${esc(link)}</small>
+      </div>`;
+  }).join('');
+  window.print();
+});
+
+async function mapLimit(items, limit, fn) {
+  const out = new Array(items.length); let i = 0;
+  await Promise.all(Array.from({ length: limit }, async () => { while (i < items.length) { const k = i++; out[k] = await fn(items[k], k); } }));
+  return out;
+}
+
+$('publishBtn').addEventListener('click', async () => {
+  const msg = $('pubMsg'), btn = $('publishBtn');
+  if (!requireAdminAuth(msg)) return;
+  const title = $('examTitle').value.trim() || pkg.examName;
+  const all = rows.map(r => normPw(r.pw));
+  if (new Set(all).size !== all.length || all.some(x => x.length < 8)) {
+    msg.innerHTML = '<div class="err">Şifreler benzersiz olmalı ve en az 8 karakter içermeli.</div>'; return;
+  }
+  if (!confirm(`${rows.length} öğrenci için "${title}" sınavı şifrelenip yayınlanacak. Onaylıyor musunuz?`)) return;
+  btn.disabled = true;
+  const examId = 'x' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const date = new Date().toLocaleDateString('tr-TR');
+  const nowTs = Date.now();
+  let done = 0;
+  const progress = () => { msg.innerHTML = `<div class="hint">Şifreleniyor ve yükleniyor… ${done}/${rows.length}</div>`; };
+  progress();
+  try {
+    const ups = [];
+    await mapLimit(rows, 6, async (r) => {
+      const s = r.s;
+      const { id, key } = await derive(r.pw);
+      const upd = {};
+      if (r.existing && normPw(r.oldPw) !== normPw(r.pw)) {
+        const o = await derive(r.oldPw);
+        const snap = await db.ref('students/' + o.id).once('value');
+        const val = snap.val();
+        if (val && val.e) {
+          for (const k of Object.keys(val.e)) {
+            try { upd[`students/${id}/e/${k}`] = await encJson(key, await decJson(o.key, val.e[k])); } catch (x) {}
+          }
+        }
+        upd[`students/${o.id}`] = null;
+      }
+      const rec = {
+        examId, ts: nowTs, title, date, penalty: pkg.penalty, n: pkg.n, classLabel: pkg.classLabel, cls: pkg.cls,
+        ruleLabel: pkg.ruleLabel,
+        me: { net: s.net, rank: s.rank, D: s.D, Y: s.Y, B: s.B, dbl: s.dbl, act: s.act },
+        subjects: pkg.subjects.map((u, i) => ({ name: u.name, active: u.active, avg: u.avg, d: s.sub[i][0], y: s.sub[i][1], b: s.sub[i][2], net: s.sub[i][3], rank: s.sub[i][4], tq: s.sub[i][5] })),
+        q: pkg.questions.map((q, i) => ({ label: q.label, sub: q.sub, key: q.key, cancel: q.cancel, ans: s.ans[i][0], st: s.ans[i][1] })),
+        out: s.out
+      };
+      upd[`students/${id}/p`] = await encJson(key, { no: s.no, name: s.name, className: s.className });
+      upd[`students/${id}/e/${examId}`] = await encJson(key, rec);
+      upd[`admin/idx/${safeNo(s.no)}`] = { pw: normPw(r.pw), id, name: s.name, cls: s.className };
+      ups.push(upd);
+      done++; progress();
+    });
+
+    for (let i = 0; i < ups.length; i += 40) {
+      const merged = Object.assign({}, ...ups.slice(i, i + 40));
+      await db.ref().update(merged);
+    }
+
+    // Öğretmen genel HTML'ini şifrele ve kaydet
+    if (teacherCfg?.pw && rawExamHtml) {
+      msg.innerHTML = `<div class="hint">Öğretmen genel analiz HTML'i şifrelenip yükleniyor…</div>`;
+      const tDerived = await derive(teacherCfg.pw);
+      const tMetaEnc = await encJson(tDerived.key, { examId, title, date, classLabel: pkg.classLabel, ts: nowTs });
+      const tHtmlEnc = await encJson(tDerived.key, rawExamHtml);
+      await db.ref(`teachers/${tDerived.id}/exams/${examId}`).set({ meta: tMetaEnc, html: tHtmlEnc });
+    }
+
+    await db.ref('admin/exams/' + examId).set({ title, date, count: rows.length, ts: nowTs });
+    rows.forEach(r => { r.existing = true; r.oldPw = normPw(r.pw); });
+    await loadAdminData();
+    renderPreview();
+    msg.innerHTML = `<div class="okbox">✔ "${esc(title)}" yayınlandı (${rows.length} öğrenci${teacherCfg?.pw ? ' + öğretmen genel raporu' : ''}, tamamı şifreli).</div>`;
+  } catch (x) {
+    msg.innerHTML = `<div class="err">Yayınlama hatası: ${esc(x.message)}<br>Güvenlik kurallarının doğru yapıştırıldığını ve yönetici e-postasının eşleştiğini kontrol edin.</div>`;
+  } finally { btn.disabled = false; }
+});
+
+/* --- SEKME 4: ARAÇLAR & YEDEKLEME --- */
+$('runGenTool').addEventListener('click', () => {
+  const len = Number($('genToolLen').value);
+  const count = Math.max(1, Math.min(100, Number($('genToolCount').value) || 5));
+  const used = takenSet(-1);
+  const out = [];
+  while (out.length < count) {
+    const p = genPw(len);
+    if (!used.has(p)) { used.add(p); out.push(showPw(p)); }
+  }
+  $('genToolOut').textContent = out.join('\n');
+});
+
+$('copyGenTool').addEventListener('click', async () => {
+  const txt = $('genToolOut').textContent;
+  if (!txt || txt.startsWith('Üretilen')) return;
+  await copyTextSafe(txt);
+  $('copyGenTool').textContent = 'Kopyalandı ✓';
+  setTimeout(() => $('copyGenTool').textContent = 'Tümünü Kopyala', 1500);
+});
+
+$('backupDbBtn').addEventListener('click', async () => {
+  const msg = $('backupMsg');
+  if (!requireAdminAuth(msg)) return;
+  msg.innerHTML = '<div class="hint">Veritabanı indiriliyor...</div>';
+  try {
+    const [admSnap, stuSnap, tchSnap] = await Promise.all([
+      db.ref('admin').once('value'),
+      db.ref('students').once('value'),
+      db.ref('teachers').once('value')
+    ]);
+    const dump = { exportedAt: new Date().toISOString(), admin: admSnap.val(), students: stuSnap.val(), teachers: tchSnap.val() };
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(dump, null, 2)], { type: 'application/json' }));
+    a.download = `Kalecik_Karne_Yedek_${new Date().toISOString().slice(0, 10)}.json`;
+    a.click();
+    msg.innerHTML = '<div class="okbox">✔ Tam yedek dosyası bilgisayarınıza indirildi.</div>';
+  } catch (x) {
+    msg.innerHTML = `<div class="err">Yedek alınamadı: ${esc(x.message)}</div>`;
+  }
+});
+</script>
+</body>
+</html>
