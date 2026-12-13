@@ -515,68 +515,77 @@ const $ = (id) => document.getElementById(id);
 
 /* ============ ARKA PLAN MÜZİĞİ ============
    Sonuç ekranı (karne / öğretmen listesi) açıldıktan 13 sn sonra başlar.
-   Tarayıcı engellerse (otomatik bağlantıyla açılış vb.) ilk tıklamadan 13 sn sonra başlar. */
+   Tarayıcı engellerse ilk tıklamadan 13 sn sonra başlar. */
 const MUSIC_URL = 'https://raw.githubusercontent.com/yusufismailkizilkaya/ses786/refs/heads/main/ordununyapraksayar.mp3';
 const MUSIC_DELAY = 13000;
-const music = { a: null, timer: null, started: false, muted: false, retryArmed: false, unlocked: false };
-try { music.muted = localStorage.getItem('kmusic') === 'off'; } catch (e) {}
+const music = { a: null, timer: null, started: false, retryArmed: false, unlocked: false };
+
+try { localStorage.removeItem('kmusic'); } catch (e) {}
+
 function musicEnsure() {
   if (music.a) return music.a;
   const a = new Audio();
-  a.src = MUSIC_URL; a.loop = true; a.volume = 0.45; a.preload = 'auto';
+  a.src = MUSIC_URL;
+  a.loop = true;
+  a.volume = 0.45;
+  a.preload = 'auto';
   a.setAttribute('playsinline', '');
   music.a = a;
   return a;
 }
-function musicIcon() {
-  const b = $('musicBtn'); if (!b) return;
-  const on = music.started && !music.a.paused && !music.muted;
-  b.textContent = music.muted ? '🔇' : '🔊';
-  b.classList.toggle('off', music.muted || !on);
-}
-function musicUnlock() {   // iOS/Safari için ilk dokunuşta sessizce hazırla
-  if (music.unlocked) return; music.unlocked = true;
+
+function musicUnlock() { // iOS/Safari için ilk dokunuşta sessizce hazırla
+  if (music.unlocked) return;
+  music.unlocked = true;
   const a = musicEnsure();
   try {
     a.muted = true;
     const p = a.play();
-    if (p && p.then) p.then(() => { if (!music.started) { a.pause(); a.currentTime = 0; } a.muted = false; }).catch(() => { a.muted = false; });
+    if (p && p.then) {
+      p.then(() => {
+        if (!music.started) { a.pause(); a.currentTime = 0; }
+        a.muted = false;
+      }).catch(() => { a.muted = false; });
+    }
   } catch (e) { a.muted = false; }
 }
+
 function musicTryPlay() {
-  if (music.started || music.muted) return;
-  const a = musicEnsure(); a.muted = false;
+  if (music.started) return;
+  const a = musicEnsure();
+  a.muted = false;
   const p = a.play();
-  if (p && p.then) p.then(() => { music.started = true; musicIcon(); }).catch(() => musicArmRetry());
-  else { music.started = true; musicIcon(); }
+  if (p && p.then) {
+    p.then(() => { music.started = true; }).catch(() => musicArmRetry());
+  } else {
+    music.started = true;
+  }
 }
+
 function musicSchedule(ms) {
-  if (music.started || music.muted) return;
+  if (music.started) return;
   clearTimeout(music.timer);
   music.timer = setTimeout(musicTryPlay, ms == null ? MUSIC_DELAY : ms);
 }
-function musicArmRetry() {   // otomatik başlatma engellendi → ilk tıklamadan 13 sn sonra dene
-  if (music.retryArmed) return; music.retryArmed = true;
-  window.addEventListener('click', () => { music.retryArmed = false; musicSchedule(); }, { once: true, capture: true });
-}
-function musicOnResultOpen() { musicSchedule(); }
-['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev => window.addEventListener(ev, musicUnlock, { once: true, passive: true, capture: true }));
-$('musicBtn').addEventListener('click', () => {
-  if (music.muted) {
-    music.muted = false; try { localStorage.setItem('kmusic', 'on'); } catch (e) {}
-    const a = musicEnsure(); a.muted = false;
-    const p = a.play(); if (p && p.then) p.then(() => { music.started = true; musicIcon(); }).catch(() => {});
-  } else {
-    music.muted = true; try { localStorage.setItem('kmusic', 'off'); } catch (e) {}
-    clearTimeout(music.timer);
-    if (music.a) music.a.pause();
-    music.started = false;
-  }
-  musicIcon();
-});
-musicIcon();
-$('showPwChk').addEventListener('change', (e) => { $('stuPw').type = e.target.checked ? 'text' : 'password'; });
 
+function musicArmRetry() { // Otomatik başlatma engellendi -> ilk tıklamadan 13 sn sonra dene
+  if (music.retryArmed) return;
+  music.retryArmed = true;
+  window.addEventListener('click', () => {
+    music.retryArmed = false;
+    musicSchedule();
+  }, { once: true, capture: true });
+}
+
+function musicOnResultOpen() { musicSchedule(); }
+
+['pointerdown', 'touchstart', 'keydown', 'click'].forEach((ev) => {
+  window.addEventListener(ev, musicUnlock, { once: true, passive: true, capture: true });
+});
+
+$('showPwChk').addEventListener('change', (e) => {
+  $('stuPw').type = e.target.checked ? 'text' : 'password';
+});
 /* ============ Firebase Yapılandırması ============ */
 const firebaseConfig = {
   apiKey: "AIzaSyClZ7PRns1xh0JCx3nzGNwth-krLqEEJ40",
