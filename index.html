@@ -1076,28 +1076,35 @@ $('saveTeacherPwBtn').addEventListener('click', async () => {
   try {
     const newDerived = await derive(clean);
     const upd = {};
+
     if (teacherCfg && teacherCfg.pw && normPw(teacherCfg.pw) !== clean) {
-      const oldDerived = await derive(teacherCfg.pw);
+      const oldDerived = await derive(normPw(teacherCfg.pw));
       const oldSnap = await db.ref(`teachers/${oldDerived.id}/exams`).once('value');
       const oldExams = oldSnap.val();
       if (oldExams) {
         for (const [eid, obj] of Object.entries(oldExams)) {
           try {
-            if (obj.meta) upd[`teachers/${newDerived.id}/exams/${eid}/meta`] = await encJson(newDerived.key, await decJson(oldDerived.key, obj.meta));
-            if (obj.html) upd[`teachers/${newDerived.id}/exams/${eid}/html`] = await encJson(newDerived.key, await decJson(oldDerived.key, obj.html));
+            if (obj.meta) {
+              upd[`teachers/${newDerived.id}/exams/${eid}/meta`] = await encJson(
+                newDerived.key,
+                await decJson(oldDerived.key, obj.meta)
+              );
+            }
+            if (obj.html) {
+              upd[`teachers/${newDerived.id}/exams/${eid}/html`] = await encJson(
+                newDerived.key,
+                await decJson(oldDerived.key, obj.html)
+              );
+            }
           } catch (x) {}
         }
-if (oldDerived && oldDerived.id && oldDerived.id !== newDerived.id) {
-      upd[`teachers/${oldDerived.id}`] = {
-        pw: clean,
-        id: oldDerived.id,
-        updatedAt: Date.now()
-      };
+      }
     }
+
     upd['admin/teacherCfg'] = { pw: clean, id: newDerived.id, updatedAt: Date.now() };
     await db.ref().update(upd);
     await loadAdminData();
-    msg.innerHTML = `<div class="okbox">✔ Öğretmen şifresi kaydedildi: <b>${esc(showPw(clean))}</b> • Bundan sonra tüm sınavlara bu şifreyle erişebilirsiniz.</div>`;
+    msg.innerHTML = `<div class="okbox">✔ Öğretmen şifresi kaydedildi: <b>${esc(showPw(clean))}</b> • Tüm sınavlar bu şifreyle güncellendi.</div>`;
   } catch (x) {
     msg.innerHTML = `<div class="err">Kaydedilemedi: ${esc(x.message)}</div>`;
   }
@@ -1130,7 +1137,6 @@ $('previewTeacherScreenBtn').addEventListener('click', async () => {
       : 'Öğretmen ekranı açılamadı: ' + x.message);
   }
 });
-
 /* --- SEKME 3: YAYINLANAN SINAVLAR --- */
 function renderExamList(map) {
   const list = Object.entries(map).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
