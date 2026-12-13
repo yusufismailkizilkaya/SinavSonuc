@@ -1080,6 +1080,9 @@ function updateDashboardStats() {
 }
 
 /* --- ÖĞRETMEN GENEL ŞİFRE YÖNETİMİ --- */
+let cachedTeachersMap = null;
+let cachedTeachersAt = 0;
+
 function renderTeacherCfgUI() {
   if (teacherCfg?.pw) {
     $('teacherPwInput').value = showPw(normPw(teacherCfg.pw));
@@ -1100,29 +1103,118 @@ async function tryDecryptExamPayload(payload, keysToTry) {
   return null;
 }
 
-$('genTeacherPwBtn').addEventListener('click', () => {
-  if (!requireAdminAuth($('teacherPwMsg'))) return;
-  const used = takenSet(-1);
-  let p;
-  do { p = genPw(10); } while (used.has(p));
-  $('teacherPwInput').value = showPw(p);
-});
+function paintTeacherRows(tbody, teachersMap, activeId) {
+  const entries = Object.entries(teachersMap);
+  if (entries.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">Kayıtlı öğretmen kimliği bulunamadı.</td></tr>';
+    return;
+  }
 
-$('saveTeacherPwBtn').addEventListener('click', async () => {
-  const msg = $('teacherPwMsg');
-  if (!requireAdminAuth(msg)) return;
-  const raw = $('teacherPwInput').value;
-  const clean = normPw(raw);
+  entries.sort(([aId], [bId]) => (aId === activeId ? -1 : bId === activeId ? 1 : 0));
+
+  tbody.innerHTML = entries.map(([tid, info]) => {
+    const isCurrent = tid === activeId;
+    const examCount = info?.examCount ?? 0;
+    const badge = isCurrent
+      ? '<span class="tag t-ok">Aktif</span>'
+      : '<span class="tag t-mid">Eski Kayıt</span>';
+    const actionBtn = isCurrent
+      ? '<span style="color:var(--muted);font-size:12px;">Kullanımda</span>'
+      : `<button type="button" class="danger sm" data-del-tid="${esc(tid)}">🗑 Sil</button>`;
+
+    return `
+      <tr>
+        <td>${badge}</td>
+        <td class="pwcell" style="word-break:break-all;">${esc(tid)}</td>
+        <td>${examCount}</td>
+        <td>${actionBtn}</td>
+      </tr>
+    `;
+  }).join('');
+
+  tbody.querySelectorAll('[data-del-tid]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const tid = btn.getAttribute('data-del-tid');
+      if (!tid || tid === activeId) return;
+      if (!requireAdminAuth($('mgrStatusMsg'))) return;
+      if (!confirm('Bu eski öğretmen şifre/ID kaydını silmek istediğinize emin misiniz?')) return;
+
+      btn.disabled = true;
+      try {
+        await db.ref(`teachers/${tid}`).remove();
+        if (cachedTeachersMap) delete cachedTeachersMap[tid];
+        $('mgrStatusMsg').innerHTML = `<div class="okbox">✔ Eski kayıt silindi: <code>${esc(tid)}</code></div>`;
+        paintTeacherRows(tbody, cachedTeachersMap || {}, activeId);
+      } catch (err) {
+        $('mgrStatusMsg').innerHTML = `<div class="err">Silinemedi: ${esc(err.message)}</div>`;
+        btn.disabled = false;
+      }
+    });
+  });
+}
+
+async function renderTeacherPwManagerUI(forceRefresh = false) {
+  const activePwEl = $('mgrActivePwText');
+  const activeIdEl = $('mgrActiveIdText');
+  const inputEl = $('mgrNewPwInput');
+  const tbody = $('mgrTeacherListBody');
+  if (!activePwEl || !activeIdEl || !tbody) return;
+
+  const activePw = teacherCfg?.pw ? normPw(teacherCfg.pw) : '';
+  const activeId = teacherCfg?.id || '';
+
+  activePwEl.textContent = activePw ? showPw(activePw) : 'Ayarlanmadı';
+  activeIdEl.textContent = activeId ? `ID: ${activeId}` : 'ID: -';
+  if (inputEl && activePw && document.activeElement !== inputEl) {
+    inputEl.value = showPw(activePw);
+  }
+
+  if (!auth.currentUser || !auth.currentUser.email) {
+    tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">Yönetici girişi bekleniyor.</td></tr>';
+    return;
+  }
+
+  const now = Date.now();
+  if (!forceRefresh && cachedTeachersMap && (now - cachedTeachersAt) < 15000) {
+    paintTeacherRows(tbody, cachedTeachersMap, activeId);
+    return;
+  }
+
+  tbody.innerHTML = '<tr><td colspan="4" style="color:var(--muted);">Liste getiriliyor...</td></tr>';
+
+  try {
+    const snap = await db.ref('teachers').orderByKey().once('value');
+    const rawMap = snap.val() || {};
+
+    const lightMap = {};
+    for (const [tid, tObj] of Object.entries(rawMap)) {
+      const count = (tObj && tObj.exams && typeof tObj.exams === 'object')
+        ? Object.keys(tObj.exams).length
+        : 0;
+      lightMap[tid] = { examCount: count };
+    }
+
+    cachedTeachersMap = lightMap;
+    cachedTeachersAt = Date.now();
+    paintTeacherRows(tbody, cachedTeachersMap, activeId);
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="4"><div class="err">Öğretmen kayıtları okunamadı: ${esc(err.message)}</div></td></tr>`;
+  }
+}
+
+async function saveTeacherPasswordUnified(rawPw, msgEl) {
+  if (!requireAdminAuth(msgEl)) return;
+  const clean = normPw(rawPw);
   if (clean.length < 8) {
-    msg.innerHTML = '<div class="err">Öğretmen şifresi en az 8 karakter olmalıdır.</div>';
+    msgEl.innerHTML = '<div class="err">Öğretmen şifresi en az 8 karakter olmalıdır.</div>';
     return;
   }
   if (takenSet(-1).has(clean)) {
-    msg.innerHTML = '<div class="err">Bu şifre bir öğrencide kullanılıyor. Farklı bir şifre seçin.</div>';
+    msgEl.innerHTML = '<div class="err">Bu şifre bir öğrencide kullanılıyor. Farklı bir şifre seçin.</div>';
     return;
   }
 
-  msg.innerHTML = '<div class="hint">Öğretmen şifresi kaydediliyor ve tüm sınavlar yeni şifreye eşitleniyor...</div>';
+  msgEl.innerHTML = '<div class="hint">Öğretmen şifresi kaydediliyor ve tüm sınavlar yeni şifreye eşitleniyor...</div>';
   try {
     const newDerived = await derive(clean);
     const candidateKeys = [newDerived.key];
@@ -1132,7 +1224,6 @@ $('saveTeacherPwBtn').addEventListener('click', async () => {
       candidateKeys.push(prevDerived.key);
     }
 
-    // Daha önce oluşturulmuş diğer öğretmen anahtarlarını da denemek için teachers düğümünü tara
     let allTeachers = {};
     try {
       const tSnap = await db.ref('teachers').once('value');
@@ -1141,7 +1232,6 @@ $('saveTeacherPwBtn').addEventListener('click', async () => {
       console.warn('teachers düğümü okunamadı:', readErr);
     }
 
-    // Yeni şifre anahtarı altında zaten bulunan sınavları topla
     const mergedExams = {};
     const targetSnap = await db.ref(`teachers/${newDerived.id}/exams`).once('value');
     const existingTargetExams = targetSnap.val() || {};
@@ -1154,8 +1244,7 @@ $('saveTeacherPwBtn').addEventListener('click', async () => {
       }
     }
 
-    // Tüm teachers/.../exams altındaki sınavları tarayıp çözebildiklerimizi ekle
-    for (const [tid, tObj] of Object.entries(allTeachers)) {
+    for (const [, tObj] of Object.entries(allTeachers)) {
       if (!tObj || !tObj.exams || typeof tObj.exams !== 'object') continue;
       for (const [eid, obj] of Object.entries(tObj.exams)) {
         if (!obj) continue;
@@ -1170,7 +1259,6 @@ $('saveTeacherPwBtn').addEventListener('click', async () => {
       }
     }
 
-    // admin/exams içinde kayıtlı sınavlar varsa ve henüz listede yoksa bunları da kapsa
     for (const [eid, exMeta] of Object.entries(adminExams || {})) {
       if (!mergedExams[eid] && exMeta) {
         mergedExams[eid] = {
@@ -1180,7 +1268,6 @@ $('saveTeacherPwBtn').addEventListener('click', async () => {
       }
     }
 
-    // Her sınavı yeni şifre anahtarıyla ayrı ayrı yaz (büyük tek update ile takılmayı önler)
     let syncedCount = 0;
     for (const [eid, data] of Object.entries(mergedExams)) {
       const examPayload = {};
@@ -1202,14 +1289,48 @@ $('saveTeacherPwBtn').addEventListener('click', async () => {
       updatedAt: Date.now()
     });
 
+    cachedTeachersMap = null;
     await loadAdminData();
-    msg.innerHTML = `<div class="okbox">✔ Öğretmen şifresi kaydedildi: <b>${esc(showPw(clean))}</b> • ${syncedCount} sınav bu şifreyle erişilebilir durumda.</div>`;
+    msgEl.innerHTML = `<div class="okbox">✔ Öğretmen şifresi kaydedildi: <b>${esc(showPw(clean))}</b> • ${syncedCount} sınav bu şifreyle erişilebilir durumda.</div>`;
   } catch (x) {
-    msg.innerHTML = `<div class="err">Kaydedilemedi: ${esc(x.message)}</div>`;
+    msgEl.innerHTML = `<div class="err">Kaydedilemedi: ${esc(x.message)}</div>`;
+  }
+}
+
+$('genTeacherPwBtn')?.addEventListener('click', () => {
+  if (!requireAdminAuth($('teacherPwMsg'))) return;
+  const used = takenSet(-1);
+  let p;
+  do { p = genPw(10); } while (used.has(p));
+  $('teacherPwInput').value = showPw(p);
+});
+
+$('saveTeacherPwBtn')?.addEventListener('click', async () => {
+  await saveTeacherPasswordUnified($('teacherPwInput').value, $('teacherPwMsg'));
+});
+
+$('mgrGenPwBtn')?.addEventListener('click', () => {
+  if (!requireAdminAuth($('mgrStatusMsg'))) return;
+  const used = takenSet(-1);
+  let p;
+  do { p = genPw(10); } while (used.has(p));
+  $('mgrNewPwInput').value = showPw(p);
+});
+
+$('mgrSavePwBtn')?.addEventListener('click', async () => {
+  $('mgrSavePwBtn').disabled = true;
+  try {
+    await saveTeacherPasswordUnified($('mgrNewPwInput').value, $('mgrStatusMsg'));
+  } finally {
+    $('mgrSavePwBtn').disabled = false;
   }
 });
 
-$('copyTeacherPwBtn').addEventListener('click', async () => {
+$('mgrRefreshBtn')?.addEventListener('click', async () => {
+  await renderTeacherPwManagerUI(true);
+});
+
+$('copyTeacherPwBtn')?.addEventListener('click', async () => {
   const clean = normPw($('teacherPwInput').value);
   if (!clean) return;
   await copyTextSafe(showPw(clean));
@@ -1217,7 +1338,7 @@ $('copyTeacherPwBtn').addEventListener('click', async () => {
   setTimeout(() => $('copyTeacherPwBtn').textContent = '📋 Şifreyi Kopyala', 1500);
 });
 
-$('copyTeacherLinkBtn').addEventListener('click', async () => {
+$('copyTeacherLinkBtn')?.addEventListener('click', async () => {
   const clean = normPw($('teacherPwInput').value);
   if (!clean) return;
   await copyTextSafe(buildStudentLink(clean));
@@ -1225,7 +1346,7 @@ $('copyTeacherLinkBtn').addEventListener('click', async () => {
   setTimeout(() => $('copyTeacherLinkBtn').textContent = '🔗 Öğretmen Özel Linkini Kopyala', 1500);
 });
 
-$('previewTeacherScreenBtn').addEventListener('click', async () => {
+$('previewTeacherScreenBtn')?.addEventListener('click', async () => {
   const clean = normPw(teacherCfg?.pw || $('teacherPwInput').value);
   if (!clean) { alert('Önce öğretmen şifresini kaydedin.'); return; }
   try {
@@ -1236,6 +1357,7 @@ $('previewTeacherScreenBtn').addEventListener('click', async () => {
       : 'Öğretmen ekranı açılamadı: ' + x.message);
   }
 });
+        
 /* --- SEKME 3: YAYINLANAN SINAVLAR --- */
 function renderExamList(map) {
   const list = Object.entries(map).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
