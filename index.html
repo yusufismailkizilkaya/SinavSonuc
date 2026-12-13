@@ -669,12 +669,12 @@ async function openPortalByPassword(pw, adminPreviewMode = false) {
   if (clean.length < 8) throw new Error('bad');
   const { id, key } = await derive(clean);
 
-  // 1. Öğrenci kaydını kontrol et
+// 1. Öğrenci kaydını kontrol et
   const stuSnap = await db.ref('students/' + id).once('value');
   if (stuSnap.exists()) {
     const val = stuSnap.val();
     me = await decJson(key, val.p);
-const exams = [];
+    const exams = [];
     for (const k of Object.keys(val.e || {})) {
       try { exams.push(await decJson(key, val.e[k])); } catch (x) { console.warn('Sınav çözülemedi:', k, x); }
     }
@@ -687,6 +687,16 @@ const exams = [];
       ? exams.map((x, i) => `<button type="button" class="tabbtn ${i === 0 ? 'active' : ''}" data-exidx="${i}">📄 ${esc(x.title)} <small style="opacity:.8;">(${esc(x.date)})</small></button>`).join('')
       : '';
     $('examQuickTabs').classList.toggle('hidden', exams.length <= 1);
+    $('backAdminBtn').classList.toggle('hidden', !adminPreviewMode);
+    setMode(false, true);
+    $('loginBox').classList.add('hidden');
+    $('teacherDash').classList.add('hidden');
+    $('dash').classList.remove('hidden');
+    $('stuPw').value = '';
+    renderKarne();
+    resetIdle();
+    return 'student';
+  }
 
   // 2. Öğretmen genel rapor kaydını kontrol et -> Sınav seçim ekranını açar
   const tchSnap = await db.ref('teachers/' + id).once('value');
@@ -710,6 +720,22 @@ const exams = [];
     failCount = 0;
     isAdminPreview = adminPreviewMode;
 
+    $('teacherExamSel').innerHTML =
+      '<option value="" selected disabled>Açmak istediğiniz sınavı seçin...</option>' +
+      metas.map((m, i) => `<option value="${i}">${esc(m.title)} (${esc(m.date)})</option>`).join('');
+    $('teacherLoadMsg').textContent = '';
+    $('backAdminFromTeacherBtn').classList.toggle('hidden', !adminPreviewMode);
+    setMode(false, true);
+    $('loginBox').classList.add('hidden');
+    $('dash').classList.add('hidden');
+    $('teacherDash').classList.remove('hidden');
+    $('stuPw').value = '';
+    resetIdle();
+    return 'teacher';
+  }
+
+  throw new Error('bad');
+}
     $('teacherExamSel').innerHTML =
       '<option value="" selected disabled>Açmak istediğiniz sınavı seçin...</option>' +
       metas.map((m, i) => `<option value="${i}">${esc(m.title)} (${esc(m.date)})</option>`).join('');
